@@ -52,7 +52,7 @@ export function Login() {
         <button className="btn primary block" style={{ marginTop: 20, padding: 12 }} disabled={busy}>{busy ? "Signing in…" : "Sign in to POS"}</button>
         <div className="login-foot">
           Demo: cashier / PIN 1234 · owner / Admin@123<br />
-          Change these credentials in Staff &amp; Permissions after first login.
+          Change default credentials after first login.
         </div>
       </form>
     </div>

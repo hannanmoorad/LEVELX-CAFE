@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, MousePointer2, WalletCards, UsersRound, Package, Tags, Sparkles,
-  History, CreditCard, ChartNoAxesCombined, Boxes, ShieldCheck, Settings2, LogOut, WifiOff, Wifi,
+  History, CreditCard, ChartNoAxesCombined, Boxes, Settings2, LogOut, WifiOff, Wifi,
 } from "lucide-react";
 import { clearToken, getToken, api, health } from "./lib/api.js";
 import { useAuth } from "./lib/store.js";
@@ -11,7 +11,7 @@ import { Dashboard, SalesHistory, Payments } from "./pages/Operations.js";
 import { Receivables } from "./pages/Receivables.js";
 import { POS } from "./pages/POS.js";
 import { Categories, CustomItems, Inventory, Products } from "./pages/Catalog.js";
-import { Customers, Staff } from "./pages/People.js";
+import { Customers } from "./pages/People.js";
 import { Reports, SettingsPage } from "./pages/Insights.js";
 import { CategoryAnalytics } from "./pages/CategoryAnalytics.js";
 
@@ -30,7 +30,6 @@ const NAV: NavItem[] = [
   { id: "custom", label: "Custom Items", icon: <Sparkles size={17} />, group: "CATALOGUE" },
   { id: "inventory", label: "Inventory / Stock", icon: <Boxes size={17} />, group: "CATALOGUE" },
   { id: "customers", label: "Customers", icon: <UsersRound size={17} />, group: "PEOPLE" },
-  { id: "staff", label: "Staff & Permissions", icon: <ShieldCheck size={17} />, group: "ADMIN" },
   { id: "settings", label: "Settings", icon: <Settings2 size={17} />, group: "ADMIN" },
 ];
 
@@ -71,7 +70,6 @@ function Shell() {
       case "custom": return <CustomItems />;
       case "inventory": return <Inventory />;
       case "customers": return <Customers />;
-      case "staff": return <Staff />;
       case "settings": return user?.role === "owner" ? <SettingsPage /> : <Dashboard go={setPage} />;
       default: return <Dashboard go={setPage} />;
     }
