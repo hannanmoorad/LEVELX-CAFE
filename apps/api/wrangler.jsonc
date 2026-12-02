@@ -23,5 +23,43 @@
     "BUSINESS_TIMEZONE": "Asia/Karachi",
     "ALLOWED_ORIGINS": "http://localhost:5173,null"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "name": "levelx-cafe-api-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "levelx-cafe-db-staging",
+          "database_id": "REPLACE_WITH_STAGING_D1_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "levelx-cafe-assets-staging" }],
+      "vars": {
+        "APP_NAME": "LEVELX CAFE (STAGING)",
+        "BUSINESS_TIMEZONE": "Asia/Karachi",
+        "ALLOWED_ORIGINS": "null"
+      },
+      "observability": { "enabled": true }
+    },
+    "production": {
+      "name": "levelx-cafe-api",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "levelx-cafe-db",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "levelx-cafe-assets" }],
+      "vars": {
+        "APP_NAME": "LEVELX CAFE",
+        "BUSINESS_TIMEZONE": "Asia/Karachi",
+        "ALLOWED_ORIGINS": "null"
+      },
+      "observability": { "enabled": true }
+    }
+  }
 }

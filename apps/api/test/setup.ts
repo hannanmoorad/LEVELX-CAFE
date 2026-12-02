@@ -4,5 +4,6 @@ import { beforeEach } from "vitest";
 
 beforeEach(async () => {
   await reset();
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS as never);
+  const e = env as unknown as { DB: any; TEST_MIGRATIONS: any };
+  await applyD1Migrations(e.DB, e.TEST_MIGRATIONS);
 });

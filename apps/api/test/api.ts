@@ -9,7 +9,7 @@ export async function api(
   path: string,
   opts: { method?: string; body?: unknown; token?: string } = {},
 ): Promise<ApiResult> {
-  const res = await exports.default.fetch(
+  const res = await (exports as any).default.fetch(
     new Request(`https://pos.levelx.local${path}`, {
       method: opts.method ?? "GET",
       headers: {
