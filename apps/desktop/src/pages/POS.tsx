@@ -211,7 +211,18 @@ function CustomerPicker({ onPick, onClose }: { onPick: (c: any) => void; onClose
         <div className="field"><label>Phone</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
       </div>
       <button className="btn primary block" style={{ marginTop: 12 }} onClick={create}>Create & select</button>
-      <button className="btn block" style={{ marginTop: 8 }} onClick={() => { cart.setCustomer(null, name || "Walk-in", phone); onClose(); }}>Continue as guest</button>
+      <button className="btn block" style={{ marginTop: 8 }} onClick={async () => {
+        if (name && phone) {
+          try {
+            const r = await send.mutateAsync({ path: "/api/customers", method: "POST", body: { name, phone } }) as any;
+            onPick(r.customer);
+            toast.push(r.existing ? "Existing customer selected" : "Customer saved");
+          } catch (e) { toast.push(errText(e), "err"); }
+        } else {
+          cart.setCustomer(null, name || "Walk-in", phone || "");
+          onClose();
+        }
+      }}>Continue as guest (save if name+phone)</button>
     </Modal>
   );
 }

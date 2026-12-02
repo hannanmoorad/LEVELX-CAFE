@@ -55,7 +55,8 @@ function Shell() {
     await clearToken(); logout();
   };
 
-  const groups = [...new Set(NAV.map((n) => n.group))];
+  const nav = NAV.filter((n) => n.id !== "settings" || user?.role === "owner");
+  const groups = [...new Set(nav.map((n) => n.group))];
   const render = () => {
     switch (page) {
       case "dashboard": return <Dashboard go={setPage} />;
@@ -71,7 +72,7 @@ function Shell() {
       case "inventory": return <Inventory />;
       case "customers": return <Customers />;
       case "staff": return <Staff />;
-      case "settings": return <SettingsPage />;
+      case "settings": return user?.role === "owner" ? <SettingsPage /> : <Dashboard go={setPage} />;
       default: return <Dashboard go={setPage} />;
     }
   };
@@ -83,7 +84,7 @@ function Shell() {
         <nav className="nav-scroll" aria-label="Main navigation" data-testid="nav-scroll">
           {groups.map((g) => <div className="nav-group" key={g}>
             <div className="nav-label">{g}</div>
-            {NAV.filter((n) => n.group === g).map((n) => (
+            {nav.filter((n) => n.group === g).map((n) => (
               <button key={n.id} data-nav-item={n.id} className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => setPage(n.id)} title={n.label}>
                 <span className="icon">{n.icon}</span><span>{n.label}</span>
               </button>
@@ -101,7 +102,7 @@ function Shell() {
       </aside>
       <div className="main">
         <header className="topbar">
-          <div className="page-title">{TITLES[page]}</div>
+          <div className="page-title">{TITLES[page === "settings" && user?.role !== "owner" ? "dashboard" : page]}</div>
           <div className="page-desc">Premium Gaming Cafe Management</div>
           <div className="topbar-right">
             <span className={`conn ${online ? "" : "off"}`}>{online ? <Wifi size={13} /> : <WifiOff size={13} />}{online ? "Connected" : "Offline — writes blocked"}</span>

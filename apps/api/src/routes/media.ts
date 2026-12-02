@@ -8,7 +8,8 @@ export function mountMedia(app: App): void {
   // Receipt logo upload. The renderer sends a data URL; bytes live in R2 and
   // only the object key is stored in backend settings.
   app.post("/media/logo", async (c) => {
-    requirePermission(c, "settings.manage");
+    const p = requirePermission(c, "settings.manage");
+    if (p.role !== "owner") fail(403, "FORBIDDEN", "Owner access required");
     const body = z.object({ dataUrl: z.string().min(20).max(2_000_000) }).parse(await c.req.json());
     const match = /^data:(image\/(png|jpeg|jpg|webp|gif));base64,(.+)$/s.exec(body.dataUrl);
     if (!match) fail(400, "INVALID_IMAGE", "Provide a PNG, JPEG, WebP or GIF data URL");

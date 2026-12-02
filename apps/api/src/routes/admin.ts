@@ -7,13 +7,15 @@ type App = Hono<{ Bindings: Env; Variables: Variables }>;
 
 export function mountAdmin(app: App): void {
   app.get("/settings", async (c) => {
-    requirePermission(c, "settings.manage");
+    const p = requirePermission(c, "settings.manage");
+    if (p.role !== "owner") fail(403, "FORBIDDEN", "Owner access required");
     const rows = await c.env.DB.prepare("SELECT key,value,updated_at FROM settings ORDER BY key").all();
     return c.json({ settings: rows.results });
   });
 
   app.put("/settings", async (c) => {
-    requirePermission(c, "settings.manage");
+    const p = requirePermission(c, "settings.manage");
+    if (p.role !== "owner") fail(403, "FORBIDDEN", "Owner access required");
     const b = z.object({ values: z.record(z.string(), z.unknown()) }).parse(await c.req.json());
     const t = now();
     const statements = Object.entries(b.values).map(([key, value]) =>
