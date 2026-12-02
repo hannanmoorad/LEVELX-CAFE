@@ -1,0 +1,16 @@
+node_modules/
+dist/
+out/
+build/
+.wrangler/
+.dev.vars*
+.env
+.env.*
+*.pem
+*.key
+*.log
+coverage/
+.vitest/
+.DS_Store
+Thumbs.db
+*.local

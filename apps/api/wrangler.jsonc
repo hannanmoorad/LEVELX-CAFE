@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "levelx-cafe-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "levelx-cafe-db",
+      "database_id": "local-development",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "ASSETS",
+      "bucket_name": "levelx-cafe-assets"
+    }
+  ],
+  "vars": {
+    "APP_NAME": "LEVELX CAFE",
+    "BUSINESS_TIMEZONE": "Asia/Karachi",
+    "ALLOWED_ORIGINS": "http://localhost:5173,null"
+  },
+  "observability": { "enabled": true }
+}

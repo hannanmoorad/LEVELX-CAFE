@@ -1,0 +1,35 @@
+{
+  "name": "levelx-cafe",
+  "private": true,
+  "version": "1.0.0",
+  "description": "LEVELX CAFE - Premium Gaming Cafe POS & Management System",
+  "workspaces": [
+    "apps/api",
+    "apps/desktop",
+    "packages/shared"
+  ],
+  "scripts": {
+    "typecheck": "tsc -b --pretty false",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev:api": "npm run dev -w @levelx/api",
+    "dev:desktop": "npm run dev -w @levelx/desktop",
+    "build": "npm run build -w @levelx/shared && npm run build -w @levelx/desktop",
+    "migrate:local": "npm run migrate:local -w @levelx/api",
+    "seed:local": "npm run seed:local -w @levelx/api"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20260815.1": true,
+    "workerd@1.20261129.1": true
+  }
+}
