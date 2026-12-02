@@ -7,7 +7,9 @@ export interface Bridge {
   api(req: { path: string; method?: string; body?: unknown }): Promise<ApiResult>;
   token: { get(): Promise<string>; set(t: string): Promise<boolean>; clear(): Promise<boolean> };
   config: { get(): Promise<{ apiBase: string; printer?: { width: number; deviceName?: string } }>; set(p: unknown): Promise<unknown> };
-  printReceipt(p: { html: string; width?: number; savePdf?: boolean }): Promise<{ ok: boolean; reason?: string; path?: string }>;
+  printer: { list(): Promise<{ name: string; isDefault?: boolean; status?: number }[]> };
+  printReceipt(p: { html: string; data?: unknown; settings?: Record<string, unknown>; width?: number; savePdf?: boolean; silent?: boolean }): Promise<{ ok: boolean; reason?: string; path?: string; method?: string }>;
+  printDocument(p: { html: string; savePdf?: boolean; title?: string }): Promise<{ ok: boolean; reason?: string; path?: string }>;
 }
 
 declare global {

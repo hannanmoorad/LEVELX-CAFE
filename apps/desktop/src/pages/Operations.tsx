@@ -88,7 +88,7 @@ export function SalesHistory() {
               <td className="dim small">{new Date(b.created_at).toLocaleString()}</td>
               <td className="small">{b.cashier_name}</td>
               <td><div className="row"><button className="btn sm" onClick={() => setDetail(b.id)}>Details</button>
-                {b.payment_status === "paid" && <button className="btn sm" onClick={() => setReceipt(b.id)}><ReceiptText size={12} /></button>}</div></td>
+                {b.status !== "void" && b.payment_status !== "unpaid" && <button className="btn sm" title="Receipt" onClick={() => setReceipt(b.id)}><ReceiptText size={12} /></button>}</div></td>
             </tr>)}
           </tbody></table>
         )}

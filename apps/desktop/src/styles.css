@@ -81,30 +81,41 @@ button { cursor: pointer; }
 .login-foot { margin-top: 20px; color: var(--text-3); font-size: 11px; text-align: center; line-height: 1.7; }
 
 /* ---------- Shell ---------- */
-.shell { display: grid; grid-template-columns: var(--sidebar) 1fr; height: 100%; }
+.shell { display: grid; grid-template-columns: var(--sidebar) 1fr; height: 100dvh; min-height: 0; overflow: hidden; }
 .sidebar {
   background: linear-gradient(180deg, #10131d 0%, #0b0e16 100%);
-  border-right: 1px solid var(--line-soft); display: flex; flex-direction: column; padding: 18px 12px; gap: 4px; min-height: 0;
+  border-right: 1px solid var(--line-soft); display: flex; flex-direction: column;
+  padding: 18px 12px; gap: 4px; min-height: 0; height: 100%; overflow: hidden;
 }
 :root[data-theme="light"] .sidebar { background: #fff; }
-.brand { display: flex; align-items: center; gap: 11px; padding: 4px 10px 22px; }
+.brand { display: flex; align-items: center; gap: 11px; padding: 4px 10px 22px; flex: none; }
 .brand-mark {
   width: 36px; height: 36px; border-radius: 11px; background: var(--grad); display: grid; place-items: center;
   font: 700 16px var(--display); box-shadow: 0 6px 20px rgba(124, 92, 255, .28);
 }
 .brand-name { font: 700 15px var(--display); letter-spacing: .5px; }
 .brand-sub { color: var(--text-3); font-size: 10px; letter-spacing: 1.4px; }
+/* Only the navigation list scrolls — the brand and profile stay pinned. */
+.nav-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-gutter: stable;
+  scrollbar-width: thin; padding-right: 2px;
+}
+.nav-scroll::-webkit-scrollbar { width: 6px; }
+.nav-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; }
+.nav-group { flex: none; }
 .nav-label { color: var(--text-3); font-size: 10px; font-weight: 700; letter-spacing: 1.3px; padding: 14px 12px 6px; }
 .nav-item {
   display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 10px; border: 0;
   background: transparent; color: var(--text-2); font-weight: 500; text-align: left; width: 100%; transition: .16s;
+  flex: none; white-space: nowrap;
 }
 .nav-item:hover { background: var(--bg-hover); color: var(--text); }
 .nav-item.active { background: linear-gradient(90deg, rgba(124,92,255,.2), rgba(59,130,246,.08)); color: #fff; box-shadow: inset 2px 0 var(--violet); }
 :root[data-theme="light"] .nav-item.active { color: #5b3ed6; }
 .nav-item .icon { width: 17px; height: 17px; flex: none; opacity: .9; }
 .nav-badge { margin-left: auto; background: var(--violet); color: #fff; font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 700; }
-.sidebar-foot { margin-top: auto; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.sidebar-foot { flex: none; margin-top: 0; border-top: 1px solid var(--line-soft); padding-top: 12px; background: inherit; }
 .user-chip { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px; }
 .avatar { width: 32px; height: 32px; border-radius: 9px; background: var(--grad); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
 .user-name { font-weight: 600; font-size: 12px; }

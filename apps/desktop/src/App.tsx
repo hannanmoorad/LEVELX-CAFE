@@ -13,6 +13,7 @@ import { POS } from "./pages/POS.js";
 import { Categories, CustomItems, Inventory, Products } from "./pages/Catalog.js";
 import { Customers, Staff } from "./pages/People.js";
 import { Reports, SettingsPage } from "./pages/Insights.js";
+import { CategoryAnalytics } from "./pages/CategoryAnalytics.js";
 
 interface NavItem { id: string; label: string; icon: ReactNode; group: string }
 
@@ -23,6 +24,7 @@ const NAV: NavItem[] = [
   { id: "sales", label: "Sales History", icon: <History size={17} />, group: "SALES" },
   { id: "payments", label: "Payments", icon: <CreditCard size={17} />, group: "SALES" },
   { id: "reports", label: "Reports & Analytics", icon: <ChartNoAxesCombined size={17} />, group: "SALES" },
+  { id: "category-analytics", label: "Category Analytics", icon: <ChartNoAxesCombined size={17} />, group: "SALES" },
   { id: "products", label: "Products", icon: <Package size={17} />, group: "CATALOGUE" },
   { id: "categories", label: "Categories", icon: <Tags size={17} />, group: "CATALOGUE" },
   { id: "custom", label: "Custom Items", icon: <Sparkles size={17} />, group: "CATALOGUE" },
@@ -63,6 +65,7 @@ function Shell() {
       case "sales": return <SalesHistory />;
       case "payments": return <Payments />;
       case "reports": return <Reports />;
+      case "category-analytics": return <CategoryAnalytics />;
       case "products": return <Products onCustom={() => setPage("custom")} />;
       case "categories": return <Categories />;
       case "custom": return <CustomItems />;
@@ -79,14 +82,16 @@ function Shell() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark">LX</div><div><div className="brand-name">LEVELX CAFE</div><div className="brand-sub">GAMING CAFE POS</div></div></div>
-        {groups.map((g) => <div key={g}>
-          <div className="nav-label">{g}</div>
-          {NAV.filter((n) => n.group === g).map((n) => (
-            <button key={n.id} className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => setPage(n.id)} title={n.label}>
-              <span className="icon">{n.icon}</span><span>{n.label}</span>
-            </button>
-          ))}
-        </div>)}
+        <nav className="nav-scroll" aria-label="Main navigation" data-testid="nav-scroll">
+          {groups.map((g) => <div className="nav-group" key={g}>
+            <div className="nav-label">{g}</div>
+            {NAV.filter((n) => n.group === g).map((n) => (
+              <button key={n.id} data-nav-item={n.id} className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => setPage(n.id)} title={n.label}>
+                <span className="icon">{n.icon}</span><span>{n.label}</span>
+              </button>
+            ))}
+          </div>)}
+        </nav>
         <div className="sidebar-foot">
           <div className="user-chip">
             <div className="avatar">{String(user?.name ?? "?").slice(0, 2).toUpperCase()}</div>

@@ -5,6 +5,8 @@ import { formatMoney } from "@levelx/shared";
 import { api, getApiBase, request, setApiBase } from "../lib/api.js";
 import { useGet } from "../lib/hooks.js";
 import { Empty, Field, Loading, PageHead, Stat, errText, useToast } from "../components/ui.js";
+import { ReceiptDesigner } from "../components/ReceiptDesigner.js";
+import { DEFAULT_RECEIPT_SETTINGS } from "../components/Receipt.js";
 
 const pkDate = (d: Date) => {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
@@ -100,6 +102,7 @@ export function Reports() {
 
 export function SettingsPage() {
   const [values, setValues] = useState<Record<string, any> | null>(null);
+  const [tab, setTab] = useState<"general" | "receipt">("general");
   const [base, setBaseState] = useState("");
   const [theme, setTheme] = useState(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   const settings = useGet<{ settings: { key: string; value: string }[] }>(["settings"], "/api/settings");
@@ -111,6 +114,7 @@ export function SettingsPage() {
 
   useEffect(() => { void getApiBase().then(setBaseState); }, []);
   const set = (k: string, v: any) => setValues((s) => ({ ...(s ?? parsed), [k]: v }));
+  const resetReceipt = () => setValues((s) => ({ ...(s ?? parsed), ...DEFAULT_RECEIPT_SETTINGS }));
   const save = async () => {
     try {
       await api("/api/settings", { method: "PUT", body: { values: parsed } });
@@ -123,8 +127,12 @@ export function SettingsPage() {
 
   return (
     <div>
-      <PageHead title="Settings" desc="Business profile, receipts, billing rules and connection" actions={<button className="btn primary" onClick={save}><Settings2 size={14} /> Save settings</button>} />
-      <div className="grid g2">
+      <PageHead title="Settings" desc="Business profile, receipt designer, printer and connection" actions={<button className="btn primary" onClick={save}><Settings2 size={14} /> Save settings</button>} />
+      <div className="row" style={{ marginBottom: 14 }}>
+        <div className="seg" style={{ width: 260 }}><button className={tab === "general" ? "active" : ""} onClick={() => setTab("general")}>General</button>
+          <button className={tab === "receipt" ? "active" : ""} onClick={() => setTab("receipt")}>Receipt &amp; Printer</button></div>
+      </div>
+      {tab === "general" && <div className="grid g2">
         <div className="card"><div className="card-head"><div className="card-title">Business profile</div></div>
           <div className="grid g2">
             <Field label="Cafe name"><input className="input" value={String(parsed.cafe_name ?? "")} onChange={(e) => set("cafe_name", e.target.value)} /></Field>
@@ -155,7 +163,8 @@ export function SettingsPage() {
           <div className="dim small" style={{ marginTop: 10 }}>The POS connects to this domain. No URL is hardcoded in the application source.</div>
           <button className="btn sm" style={{ marginTop: 12 }} onClick={async () => { const ok = (await request("/health")).status === 200; toast.push(ok ? "Server reachable" : "Server unreachable", ok ? "ok" : "err"); }}>Test connection</button>
         </div>
-      </div>
+      </div>}
+      {tab === "receipt" && <ReceiptDesigner settings={parsed} set={set} onSave={save} onReset={resetReceipt} />}
     </div>
   );
 }

@@ -11,5 +11,9 @@ contextBridge.exposeInMainWorld("levelx", {
     get: () => ipcRenderer.invoke("config:get"),
     set: (patch) => ipcRenderer.invoke("config:set", patch),
   },
+  printer: {
+    list: () => ipcRenderer.invoke("printer:list"),
+  },
   printReceipt: (payload) => ipcRenderer.invoke("print:receipt", payload),
+  printDocument: (payload) => ipcRenderer.invoke("print:document", payload),
 });

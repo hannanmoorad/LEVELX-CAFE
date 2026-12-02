@@ -1,6 +1,8 @@
-const { app, BrowserWindow, ipcMain, net, safeStorage, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, net, safeStorage, shell, dialog } = require("electron");
+const nodeNet = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
+const { buildEscPos } = require("./escpos.cjs");
 
 const userData = () => app.getPath("userData");
 const tokenPath = () => path.join(userData(), "session.bin");
@@ -86,8 +88,7 @@ ipcMain.handle("api:request", async (_e, { path: apiPath, method = "GET", body }
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     const res = await net.fetch(`${base.replace(/\/$/, "")}${apiPath}`, {
-      method,
-      headers,
+      method, headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
@@ -99,25 +100,93 @@ ipcMain.handle("api:request", async (_e, { path: apiPath, method = "GET", body }
   }
 });
 
-ipcMain.handle("print:receipt", async (_e, { html, width = 80, savePdf }) => {
-  const printWindow = new BrowserWindow({ show: false, width: 400, height: 900, webPreferences: { contextIsolation: true } });
-  await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-  const cssWidth = width === 58 ? "58mm" : "80mm";
-  if (savePdf) {
-    const result = await printWindow.webContents.printToPDF({ printBackground: true, pageWidth: cssWidth, pageHeight: "200mm", marginsType: 1 });
-    const { canceled, filePath } = await require("electron").dialog.showSaveDialog({
-      title: "Save receipt PDF",
-      defaultPath: path.join(app.getPath("documents"), "levelx-receipt.pdf"),
-      filters: [{ name: "PDF", extensions: ["pdf"] }],
-    });
-    if (!canceled && filePath) fs.writeFileSync(filePath, result);
-    printWindow.destroy();
-    return { ok: !canceled, path: filePath };
-  }
-  return await new Promise((resolve) => {
-    printWindow.webContents.print({ silent: false, printBackground: true, deviceName: readConfig().printer?.deviceName || undefined }, (success, reason) => {
-      printWindow.destroy();
-      resolve({ ok: success, reason });
+ipcMain.handle("printer:list", async () => {
+  const wc = win?.webContents ?? BrowserWindow.getAllWindows()[0]?.webContents;
+  if (!wc) return [];
+  try { return await wc.getPrintersAsync(); } catch (error) { return [{ error: String(error && error.message || error) }]; }
+});
+
+function sendEscPos(host, port, buffer) {
+  return new Promise((resolve, reject) => {
+    const socket = new nodeNet.Socket();
+    const timer = setTimeout(() => { socket.destroy(); reject(new Error("Printer connection timed out")); }, 6000);
+    socket.once("error", (error) => { clearTimeout(timer); reject(error); });
+    socket.connect(Number(port) || 9100, host, () => {
+      socket.write(buffer, () => { socket.end(); clearTimeout(timer); resolve(); });
     });
   });
+}
+
+async function loadPrintWindow(html) {
+  const printWindow = new BrowserWindow({ show: false, width: 420, height: 1200, webPreferences: { contextIsolation: true } });
+  await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  return printWindow;
+}
+
+ipcMain.handle("print:receipt", async (_e, payload = {}) => {
+  const { html, data, settings = {}, width = 80, savePdf, silent = true } = payload;
+  const printWindow = await loadPrintWindow(html);
+  try {
+    if (savePdf) {
+      const pdf = await printWindow.webContents.printToPDF({
+        printBackground: true,
+        pageWidth: width === 58 ? "58mm" : "80mm",
+        pageHeight: "297mm",
+        marginsType: 1,
+      });
+      const { canceled, filePath } = await dialog.showSaveDialog({
+        title: "Save receipt PDF",
+        defaultPath: path.join(app.getPath("documents"), "levelx-receipt.pdf"),
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+      });
+      if (canceled || !filePath) return { ok: false, reason: "Cancelled" };
+      fs.writeFileSync(filePath, pdf);
+      return { ok: true, path: filePath, method: "pdf" };
+    }
+
+    const connection = settings.printer_connection || readConfig().printer?.connection || "system";
+    if (connection === "network") {
+      const host = settings.printer_network_host || "";
+      const port = Number(settings.printer_network_port || 9100);
+      if (!host) return { ok: false, reason: "Network printer host is not configured" };
+      try {
+        await sendEscPos(host, port, buildEscPos(data, settings));
+        return { ok: true, method: "network-escpos" };
+      } catch (error) {
+        return { ok: false, method: "network-escpos", reason: String(error && error.message || error) };
+      }
+    }
+
+    const deviceName = settings.printer_device_name || readConfig().printer?.deviceName || undefined;
+    return await new Promise((resolve) => {
+      printWindow.webContents.print(
+        { silent, printBackground: true, deviceName, copies: 1 },
+        (success, reason) => resolve({ ok: success, method: "system", reason: success ? undefined : String(reason || "Print failed") }),
+      );
+    });
+  } finally {
+    printWindow.destroy();
+  }
+});
+
+ipcMain.handle("print:document", async (_e, { html, savePdf = false, title = "report" } = {}) => {
+  const printWindow = await loadPrintWindow(html);
+  try {
+    if (savePdf) {
+      const pdf = await printWindow.webContents.printToPDF({ printBackground: true, pageSize: "A4", marginsType: 0, landscape: false });
+      const { canceled, filePath } = await dialog.showSaveDialog({
+        title: "Save report PDF",
+        defaultPath: path.join(app.getPath("documents"), `${title}.pdf`),
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+      });
+      if (canceled || !filePath) return { ok: false, reason: "Cancelled" };
+      fs.writeFileSync(filePath, pdf);
+      return { ok: true, path: filePath };
+    }
+    return await new Promise((resolve) => {
+      printWindow.webContents.print({ printBackground: true }, (success, reason) => resolve({ ok: success, reason }));
+    });
+  } finally {
+    printWindow.destroy();
+  }
 });

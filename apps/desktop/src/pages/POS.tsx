@@ -5,7 +5,7 @@ import { api, ApiError, uid } from "../lib/api.js";
 import { cartTotals, rupees, useCart, type CartLine } from "../lib/store.js";
 import { useGet, useSend } from "../lib/hooks.js";
 import { Empty, Loading, Modal, errText, useToast } from "../components/ui.js";
-import { ReceiptModal } from "../components/Receipt.js";
+import { autoPrintReceipt, ReceiptModal } from "../components/Receipt.js";
 
 export function POS({ onNavigate }: { onNavigate: (p: string) => void }) {
   const [search, setSearch] = useState("");
@@ -251,9 +251,12 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
   const [reference, setReference] = useState("");
   const [receipt, setReceipt] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [printStatus, setPrintStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [printing, setPrinting] = useState(false);
   const toast = useToast();
   const detail = useGet<any>(["bill", billId], `/api/bills/${billId}`);
   const methods = useGet<{ methods: any[] }>(["payment-methods"], "/api/payment-methods");
+  const config = useGet<{ settings: Record<string, any> }>(["public-settings"], "/api/settings/public");
   const send = useSend();
   const b = detail.data?.bill;
 
@@ -265,10 +268,36 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
         path: "/api/payments", method: "POST",
         body: { billId, amount: value, method, reference: reference || undefined, idempotencyKey: uid() },
       }) as any;
-      toast.push(`Payment recorded · Balance ${formatMoney(r.balancePaisa)}`);
+      toast.push(`Payment saved · Balance ${formatMoney(r.balancePaisa)}${r.balancePaisa === 0 ? " · Bill PAID" : ""}`);
       setAmount("");
-      if (r.balancePaisa === 0) setReceipt(true);
+      setReceipt(true);
+      if (config.data?.settings?.printer_auto_print !== false) {
+        setPrinting(true);
+        try {
+          const { result } = await autoPrintReceipt(billId);
+          setPrintStatus(result.ok
+            ? { ok: true, message: result.method === "network-escpos" ? "Receipt sent to thermal printer" : "Receipt printed successfully" }
+            : { ok: false, message: result.reason || "Printing failed" });
+          toast.push(result.ok ? "Payment saved and receipt printed" : `Payment saved, but printing failed: ${result.reason || "unknown error"}`, result.ok ? "ok" : "err");
+        } catch (e) {
+          setPrintStatus({ ok: false, message: errText(e) });
+          toast.push("Payment saved, but printing failed", "err");
+        } finally {
+          setPrinting(false);
+        }
+      }
+      void detail.refetch();
     } catch (e) { toast.push(errText(e), "err"); }
+  };
+
+  const retryPrint = async () => {
+    setPrinting(true);
+    try {
+      const { result } = await autoPrintReceipt(billId);
+      setPrintStatus(result.ok ? { ok: true, message: "Receipt printed successfully" } : { ok: false, message: result.reason || "Printing failed" });
+      toast.push(result.ok ? "Receipt printed" : result.reason || "Printing failed", result.ok ? "ok" : "err");
+    } catch (e) { toast.push(errText(e), "err"); }
+    finally { setPrinting(false); }
   };
 
   return (
@@ -293,9 +322,14 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
           <div className="spacer" />
           <button className="btn primary" onClick={pay} disabled={send.isPending}><Wallet size={15} /> Receive Payment</button>
         </div>
-        {receipt && <div className="row" style={{ marginTop: 12 }}>
-          <div className="toast ok" style={{ position: "static", flex: 1 }}>Bill fully paid. Final receipt is ready.</div>
-          <button className="btn primary" onClick={() => setShowReceipt(true)}>Print Receipt</button>
+        {receipt && <div style={{ marginTop: 12 }}>
+          <div className="row">
+            <div className={`toast ${printStatus?.ok === false ? "err" : "ok"}`} style={{ position: "static", flex: 1 }}>
+              {printStatus ? printStatus.message : (printing ? "Sending receipt to printer…" : (b?.payment_status === "paid" ? "Bill fully paid. Final receipt ready." : "Payment recorded. Receipt available."))}
+            </div>
+            <button className="btn" onClick={() => setShowReceipt(true)}>View Receipt</button>
+          </div>
+          {printStatus?.ok === false && <button className="btn primary block" style={{ marginTop: 8 }} disabled={printing} onClick={retryPrint}>Retry Print</button>}
         </div>}
       </>}
     </Modal>

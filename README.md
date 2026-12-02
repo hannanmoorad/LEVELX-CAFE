@@ -45,3 +45,10 @@ docs              ARCHITECTURE.md, DEPLOYMENT.md, RUNBOOK.md
 ## Production
 
 See `docs/DEPLOYMENT.md`. No credentials are stored in this repository. The desktop app's API domain is configured from **Settings → Connection** (or the Electron user-data config), never hardcoded in source.
+
+## Added (post-launch requirements)
+
+- **Sidebar**: only `.nav-scroll` scrolls; brand + profile pinned; all 15 items reachable at any height.
+- **Category Analytics** (`/reports/categories*`): real per-category sales/received/outstanding/units/bills/discounts/AOV, product drill-down, charts, CSV/PDF/print, all date presets + custom range; deterministic pro-rata payment allocation; sales vs payments never double-counted. New nav item **Category Analytics**.
+- **Direct 80 mm thermal printing**: system printer (Windows driver) or network **ESC/POS** on TCP 9100; auto-print after payment; Retry Print; payment and printing are independent.
+- **Receipt Designer** (Settings ? Receipt & Printer): persistent backend settings, R2 logo upload, toggles, alignment, footer lines, live 80 mm preview, Reset, Print test, Save; partial + final payment receipts. Migration `0003_receipt_settings.sql`.

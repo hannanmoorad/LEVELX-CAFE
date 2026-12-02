@@ -10,6 +10,7 @@ import { mountPayments } from "./routes/payments.js";
 import { mountGaming } from "./routes/gaming.js";
 import { mountInventory } from "./routes/inventory.js";
 import { mountReports } from "./routes/reports.js";
+import { mountCategoryAnalytics } from "./routes/categoryAnalytics.js";
 import { mountAdmin } from "./routes/admin.js";
 import { mountMedia } from "./routes/media.js";
 
@@ -41,6 +42,7 @@ mountPayments(api);
 mountGaming(api);
 mountInventory(api);
 mountReports(api);
+mountCategoryAnalytics(api);
 mountAdmin(api);
 mountMedia(api);
 app.route("/api", api);

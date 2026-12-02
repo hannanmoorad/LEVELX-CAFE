@@ -80,7 +80,7 @@ describe("LEVELX CAFE - mandatory end-to-end business workflow", () => {
     expect(pay1.status).toBe(201);
     expect(Number(pay1.data.balancePaisa)).toBe(40_000);
     expect(pay1.data.status).toBe("partial");
-    expect(pay1.data.receiptAvailable).toBe(false);
+    expect(pay1.data.receiptAvailable).toBe(true); // partial receipts are required by spec
 
     // Remaining Rs. 400 online
     const pay2 = await api("/api/payments", {

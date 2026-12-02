@@ -5,6 +5,37 @@ import { type AppContext, type Env, type Variables, assertNot, audit, businessDa
 
 type App = Hono<{ Bindings: Env; Variables: Variables }>;
 
+export const RECEIPT_DEFAULTS: Record<string, unknown> = {
+  receipt_name: "LEVELX CAFE",
+  receipt_tagline: "PREMIUM GAMING CAFE",
+  receipt_address: "",
+  receipt_phone: "",
+  receipt_contact: "",
+  receipt_logo_key: null,
+  receipt_logo_size: 64,
+  receipt_logo_align: "center",
+  receipt_name_align: "center",
+  receipt_header_align: "center",
+  receipt_footer_align: "center",
+  receipt_footer_lines: ["Thank you for visiting LEVELX CAFE!", "Enjoy your gaming experience."],
+  receipt_social: "",
+  receipt_show: {
+    logo: true, storeName: true, address: true, phone: true, receiptNumber: true, billNumber: true,
+    customerName: true, customerPhone: true, cashier: true, date: true, time: true, sku: false,
+    qty: true, unitPrice: true, discount: true, subtotal: true, total: true, paid: true,
+    balance: true, method: true, tagline: true,
+  },
+  receipt_font_size: 12,
+  receipt_margins: 2,
+  receipt_item_spacing: 3,
+  receipt_width: 80,
+  printer_auto_print: true,
+  printer_connection: "system",
+  printer_device_name: "",
+  printer_network_host: "",
+  printer_network_port: 9100,
+};
+
 const itemSchema = z.object({
   productId: z.string().optional(),
   name: z.string().max(120).optional(),
@@ -71,7 +102,7 @@ export async function billDetail(c: AppContext, billId: string): Promise<Record<
     items: items.results,
     payments: payments.results,
     balancePaisa: Math.max(0, total - paid),
-    receiptAvailable: bill.status === "pending" && bill.payment_status === "paid" && paid === total,
+    receiptAvailable: bill.status === "pending" && payments.results.some((p) => p.status === "active"),
   };
 }
 
@@ -292,16 +323,28 @@ export function mountBills(app: App): void {
   app.get("/bills/:id/receipt", async (c) => {
     const detail = await billDetail(c, c.req.param("id"));
     if (!detail) fail(404, "NOT_FOUND", "Bill not found");
-    if (!detail.receiptAvailable) fail(409, "RECEIPT_NOT_READY", "Final receipt is available only after payment is recorded");
-    const settingsRows = await c.env.DB.prepare("SELECT key,value FROM settings").all<{ key: string; value: string }>();
-    const settings: Record<string, unknown> = {};
-    for (const r of settingsRows.results) { try { settings[r.key] = JSON.parse(r.value); } catch { settings[r.key] = r.value; } }
-    const active = (detail.payments as Record<string, unknown>[]).filter((p) => p.status === "active");
+    const rows = await c.env.DB.prepare("SELECT key,value FROM settings").all<{ key: string; value: string }>();
+    const saved: Record<string, unknown> = {};
+    for (const r of rows.results) { try { saved[r.key] = JSON.parse(r.value); } catch { saved[r.key] = r.value; } }
+    const settings = { ...RECEIPT_DEFAULTS, ...saved };
+    const active = (detail.payments as Record<string, unknown>[]).filter((p) => p.status === "active")
+      .sort((a, b) => Number(a.received_at) - Number(b.received_at));
+    if (!active.length) fail(409, "RECEIPT_NOT_READY", "A receipt is available once at least one payment has been recorded");
     const bill = detail.bill as Record<string, unknown>;
+    const lastId = active[active.length - 1]?.id;
+    const cashierName = String(bill.cashier_name ?? "");
+    const footerLines = Array.isArray(settings.receipt_footer_lines) ? settings.receipt_footer_lines : [String(settings.receipt_footer_lines ?? "")];
     return c.json({
-      brand: { name: settings.cafe_name ?? "LEVELX CAFE", footer: settings.receipt_footer ?? "", currency: settings.currency_symbol ?? "Rs.", width: Number(settings.receipt_width ?? 80) },
+      brand: {
+        name: String(settings.receipt_name ?? settings.cafe_name ?? "LEVELX CAFE"),
+        footer: footerLines.join("\n"),
+        currency: String(settings.currency_symbol ?? "Rs."),
+        width: Number(settings.receipt_width ?? 80),
+      },
+      receiptSettings: settings,
       receiptNumber: `RCP-${String(bill.bill_number).replace(/^LX-/, "")}`,
       billNumber: bill.bill_number,
+      status: detail.balancePaisa === 0 ? "PAID" : "PARTIAL",
       customer: { name: bill.customer_name ?? bill.guest_name ?? "Guest", phone: bill.customer_phone ?? bill.guest_phone ?? "" },
       items: detail.items,
       amounts: {
@@ -309,8 +352,11 @@ export function mountBills(app: App): void {
         billDiscountPaisa: bill.bill_discount_paisa, taxPaisa: bill.tax_paisa,
         totalPaisa: bill.total_paisa, paidPaisa: bill.paid_paisa, balancePaisa: detail.balancePaisa,
       },
-      payments: active.map((p) => ({ amountPaisa: p.amount_paisa, method: p.method, reference: p.reference, receivedAt: p.received_at, cashier: p.cashier_name })),
-      cashier: bill.cashier_name,
+      payments: active.map((p) => ({
+        amountPaisa: p.amount_paisa, method: p.method, reference: p.reference,
+        receivedAt: p.received_at, cashier: p.cashier_name, isCurrent: p.id === lastId,
+      })),
+      cashier: cashierName,
       createdAt: bill.created_at,
     });
   });

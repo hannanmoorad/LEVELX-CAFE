@@ -73,3 +73,9 @@ Worker deployments are versioned in the Cloudflare dashboard. D1 schema changes 
 - [ ] WAF/rate limiting in front of `/api/auth/login`
 - [ ] Daily D1 backup or Time Travel enabled
 - [ ] Receipt printer configured on the cafÃ© PC
+
+## Receipt printing on the café PC
+
+- **System printer**: install the thermal printer's Windows driver, pick it under **Settings ? Receipt & Printer**, paper width 80 mm. Electron prints silently to the chosen device; no driver is bundled.
+- **Network printer**: choose *Network ESC/POS (TCP 9100)*, enter the printer's LAN IP/hostname and port. No driver needed; ensure the PC can reach the printer. Printing is independent of payment success.
+- Print test receipt verifies margins/toggles. If printing fails after a saved payment, use **Retry Print**.

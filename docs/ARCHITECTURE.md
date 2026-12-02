@@ -60,3 +60,29 @@ Online-first. A connection badge checks `/health` every 15 seconds. When offline
 - Image upload exists in the API (R2) but the product form does not yet expose a file picker; image keys can be set via the API.
 - Hourly report currently filters by whole hours, not arbitrary minute ranges.
 - Print-to-PDF is implemented in the Electron main process; browser-dev printing uses the system print dialog only when the bridge is available.
+
+## Category-wise sales analytics
+
+`GET /api/reports/categories` builds a per-category report from `bill_items` joined to `products`/`categories`, never from frontend labels. Default categories (Chips & Snacks, Drinks, Food & Fast Food, Custom Items) plus `GAMING SESSIONS` appear. Each category reports sales generated, payments received (in-period allocation), outstanding, units, transactions, discounts, average order value, product-wise quantity/revenue/payment status, daily trend, product comparison, revenue breakdown, payment-status breakdown, and top products. Filters: Today, Yesterday, Last 7 days, This week, This month, Previous month, Last 3 months, custom range. Product click opens sales history; transaction click opens the original bill. Export: CSV, PDF, print, per-category and per-product.
+
+### Payment allocation for multi-category bills
+
+A payment settles a whole bill but must be attributed to categories. `apps/api/src/analytics.ts` uses a deterministic pro-rata rule: for each active payment (received_at order), the amount is split across bill items proportional to each item's *remaining* balance; rounding residue goes to the last open item. Sales attribution is separate from payment attribution — a payment in a later period is reported then, never re-counting sales. Payments on bills created before the range but paid inside it are included in "received" without adding sales. This reconciles exactly with the `payments` table.
+
+## Direct 80mm thermal receipt printing
+
+Two independent operations: (1) backend payment must succeed, then (2) printing. **A printer failure never reverses or duplicates a payment.** After a successful payment the renderer fetches the stored receipt and, if `printer_auto_print` is on, calls the desktop bridge once. Print success/failure is shown separately; failure offers **Retry Print**. Reprinting reads the same stored bill/payments and creates no transaction. Partial payments print a receipt showing original total, previous payments, current payment, remaining balance and status `PARTIAL`; final payment shows `PAID`, total received and remaining `Rs. 0`; `PAID` is only printed after the backend confirms the settled balance.
+
+The Electron main process implements two real modes (IPC `print:receipt`):
+- **system**: `webContents.print({ silent, deviceName })` on a hidden window with `@page size: 80mm`, margins, background printing — requires a Windows thermal printer driver; printer list from `webContents.getPrintersAsync()`.
+- **network-escpos**: raw ESC/POS bytes (`apps/desktop/electron/escpos.cjs`) sent over TCP to host:9100 via Node `net` — no driver required, printer must be LAN-reachable.
+
+`print:document` handles A4 PDF/print for reports. No fake print buttons exist; without the desktop bridge, printing is explicitly unavailable.
+
+## Receipt designer
+
+All receipt settings are **backend settings keys** (`receipt_*`, `printer_*`, `receipt_show`) persisted in D1 `settings`, returned by `/bills/:id/receipt`, and merged with `RECEIPT_DEFAULTS`. Nothing is hardcoded in frontend components. Owner can customize logo (R2 upload via `POST /api/media/logo`, key `brand/logo.*`, rendered at `/api/media/brand/logo.*`), name, tagline, address, phone, contact, social, sizes, alignment, every field toggle, footer lines, font/margins/spacing, auto-print, connection, device, network host/port. Live preview updates instantly using preview-only sample data (never saved transactions). **Reset to default** restores `RECEIPT_DEFAULTS`; **Print test receipt** prints sample data labelled TEST; **Save settings** persists. Migration `0003_receipt_settings.sql` seeds defaults.
+
+## Sidebar
+
+`.shell` is `100dvh; overflow:hidden`. `.sidebar` is full height with `overflow:hidden`; only `.nav-scroll` (`flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable`) scrolls. `.brand` and `.sidebar-foot` are `flex:none`. All nav items remain reachable; no horizontal scrolling; works at any viewport height.
