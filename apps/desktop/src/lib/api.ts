@@ -26,7 +26,12 @@ export async function getApiBase(): Promise<string> {
     const config = await window.levelx.config.get();
     if (config?.apiBase) return config.apiBase.replace(/\/$/, "");
   }
-  return (localStorage.getItem(BASE_KEY) || import.meta.env.VITE_API_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
+  const stored = localStorage.getItem(BASE_KEY);
+  if (stored) return stored.replace(/\/$/, "");
+  if (import.meta.env.VITE_API_URL) return String(import.meta.env.VITE_API_URL).replace(/\/$/, "");
+  const host = window.location.hostname;
+  if (host && host !== "localhost" && host !== "127.0.0.1") return `http://${host}:8787`;
+  return "http://127.0.0.1:8787";
 }
 
 export async function setApiBase(base: string): Promise<void> {

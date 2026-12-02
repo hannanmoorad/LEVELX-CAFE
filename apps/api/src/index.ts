@@ -19,10 +19,18 @@ type App = Hono<{ Bindings: Env; Variables: Variables }>;
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 app.use("*", async (c, next) => {
-  const allowed = (c.env.ALLOWED_ORIGINS ?? "http://localhost:5173,null").split(",");
-  const origin = c.req.header("Origin");
+  const allowed = (c.env.ALLOWED_ORIGINS ?? "http://localhost:5173,null").split(",").map((s) => s.trim()).filter(Boolean);
   return cors({
-    origin: (o) => (allowed.includes(o) || allowed.includes("null") ? o : allowed[0] ?? "http://localhost:5173"),
+    origin: (o) => {
+      if (!o) return allowed[0] ?? "http://localhost:5173";
+      if (allowed.includes(o) || allowed.includes("*")) return o;
+      try {
+        const u = new URL(o);
+        const isPrivate = /^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(u.hostname);
+        if (isPrivate) return o;
+      } catch { /* ignore */ }
+      return allowed[0] ?? "http://localhost:5173";
+    },
     credentials: true,
     allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
