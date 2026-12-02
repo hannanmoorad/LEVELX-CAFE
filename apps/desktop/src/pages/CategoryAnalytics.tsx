@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarDays, ChevronLeft, Download, FileText, Printer, Layers3 } from "lucide-react";
 import { formatMoney } from "@levelx/shared";
@@ -41,7 +41,7 @@ function presetRange(preset: string): { from: string; to: string } {
 type Category = {
   id: string; name: string; salesPaisa: number; receivedPaisa: number; outstandingPaisa: number;
   qty: number; transactions: number; discountsPaisa: number; avgOrderPaisa: number;
-  products: any[]; daily: any[]; paymentStatusBreakdown: any[];
+  products: any[]; daily: any[]; hourly: any[]; paymentStatusBreakdown: any[];
 };
 
 function reportHtml(brand: string, title: string, from: string, to: string, cats: Category[]): string {
@@ -66,7 +66,15 @@ function reportHtml(brand: string, title: string, from: string, to: string, cats
   </body></html>`;
 }
 
-export function CategoryAnalytics() {
+const FOCUS_MAP: Record<string, string[]> = {
+  food: ["cat_food", "FOOD"],
+  drinks: ["cat_drinks", "DRINKS"],
+  snacks: ["cat_chips", "CHIPS & SNACKS", "CHIPS"],
+  custom: ["cat_custom", "CUSTOM ITEMS"],
+  gaming: ["cat_gaming", "GAMING SESSIONS", "GAMING"],
+};
+
+export function CategoryAnalytics({ focus }: { focus?: string } = {}) {
   const [range, setRange] = useState(() => presetRange("This month"));
   const [preset, setPreset] = useState("This month");
   const [selected, setSelected] = useState<Category | null>(null);
@@ -75,8 +83,12 @@ export function CategoryAnalytics() {
   const toast = useToast();
   const report = useGet<any>(["category-report", range.from, range.to], `/api/reports/categories?from=${range.from}&to=${range.to}`);
   const cats: Category[] = report.data?.categories ?? [];
+  const focusKeys = focus ? (FOCUS_MAP[focus] ?? [focus]) : null;
+  const focusCat = focusKeys ? cats.find((c) => focusKeys.some((k) => c.id === k || c.name.toUpperCase().includes(k.toUpperCase()))) : null;
 
-  const applyPreset = (p: string) => { setPreset(p); setRange(presetRange(p)); setSelected(null); };
+  useEffect(() => { if (focusCat) setSelected(focusCat); else if (focus) setSelected(null); }, [focus, focusCat?.id]);
+
+  const applyPreset = (p: string) => { setPreset(p); setRange(presetRange(p)); if (!focus) setSelected(null); };
   const exportCsv = async (cat?: Category, productKey?: string) => {
     let path = `/api/reports/categories/${encodeURIComponent(cat?.id ?? "all")}/export?format=csv&from=${range.from}&to=${range.to}`;
     if (cat?.id === "all") path = `/api/reports/export?from=${range.from}&to=${range.to}`;
@@ -97,7 +109,7 @@ export function CategoryAnalytics() {
 
   return (
     <div>
-      <PageHead title="Category Analytics" desc="Sales attribution and payment allocation from real bill items" actions={
+      <PageHead title={focusCat ? `${focusCat.name} Analytics` : "Category Analytics"} desc={focusCat ? `Dedicated performance dashboard for ${focusCat.name.toLowerCase()}` : "Sales attribution and payment allocation from real bill items"} actions={
         <div className="row"><button className="btn" onClick={() => void printReport(true)}><Download size={14} /> Export PDF</button>
           <button className="btn" onClick={() => void printReport(false)}><Printer size={14} /> Print report</button>
           <button className="btn" onClick={() => void exportCsv()}><FileText size={14} /> Export CSV</button></div>} />
@@ -109,39 +121,40 @@ export function CategoryAnalytics() {
         <input className="input" type="date" style={{ width: 150 }} value={range.to} onChange={(e) => { setPreset(""); setRange((r) => ({ ...r, to: e.target.value })); }} />
       </div></div>
 
-      {report.isLoading ? <Loading /> : !cats.length ? <Empty title="No sales in this range" text="Create bills to see category analytics." /> : <>
+      {report.isLoading ? <Loading /> : (focus && !focusCat) ? <Empty title={`${focus.toUpperCase()} analytics`} text="No sales found for this category in the selected range." /> : !cats.length ? <Empty title="No sales in this range" text="Create bills to see category analytics." /> : <>
         <div className="grid g4" style={{ marginBottom: 16 }}>
-          <Stat label="Sales generated" value={formatMoney(report.data.totals.salesPaisa)} foot="Bills created in range" />
-          <Stat label="Payments received" value={formatMoney(report.data.totals.receivedPaisa)} foot="Allocated to bill items" />
-          <Stat label="Outstanding" value={formatMoney(report.data.totals.outstandingPaisa)} foot="As of end date" />
-          <Stat label="Units sold" value={String(report.data.totals.qty)} foot={`${cats.length} categories`} />
+          <Stat label="Sales generated" value={formatMoney((focusCat ?? report.data.totals).salesPaisa)} foot="Bills created in range" />
+          <Stat label="Payments received" value={formatMoney((focusCat ?? report.data.totals).receivedPaisa)} foot="Allocated to bill items" />
+          <Stat label="Outstanding" value={formatMoney((focusCat ?? report.data.totals).outstandingPaisa)} foot="As of end date" />
+          <Stat label="Units sold" value={String((focusCat ?? report.data.totals).qty)} foot={focusCat ? `${focusCat.transactions} transactions` : `${cats.length} categories`} />
         </div>
 
-        <div className="grid g2" style={{ marginBottom: 16 }}>
-          <div className="card"><div className="card-title" style={{ marginBottom: 12 }}>Category revenue breakdown</div>
-            <div className="chart-box"><ResponsiveContainer><PieChart><Pie data={cats} dataKey="salesPaisa" nameKey="name" outerRadius={80}>
-              {cats.map((c, i) => <Cell key={c.id} fill={COLORS[i % COLORS.length]} />)}
-            </Pie><Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Legend /></PieChart></ResponsiveContainer></div>
+        {!focus && <>
+          <div className="grid g2" style={{ marginBottom: 16 }}>
+            <div className="card"><div className="card-title" style={{ marginBottom: 12 }}>Category revenue breakdown</div>
+              <div className="chart-box"><ResponsiveContainer><PieChart><Pie data={cats} dataKey="salesPaisa" nameKey="name" outerRadius={80}>
+                {cats.map((c, i) => <Cell key={c.id} fill={COLORS[i % COLORS.length]} />)}
+              </Pie><Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Legend /></PieChart></ResponsiveContainer></div>
+            </div>
+            <div className="card"><div className="card-title" style={{ marginBottom: 12 }}>Payment status breakdown</div>
+              <div className="chart-box"><ResponsiveContainer><PieChart><Pie data={cats.flatMap((c) => c.paymentStatusBreakdown)} dataKey="amountPaisa" nameKey="label" outerRadius={80}>
+                {cats.flatMap((c) => c.paymentStatusBreakdown).map((_, i) => <Cell key={i} fill={["#34d399", "#fbbf24", "#f87171"][i % 3]} />)}
+              </Pie><Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Legend /></PieChart></ResponsiveContainer></div>
+            </div>
           </div>
-          <div className="card"><div className="card-title" style={{ marginBottom: 12 }}>Payment status breakdown</div>
-            <div className="chart-box"><ResponsiveContainer><PieChart><Pie data={cats.flatMap((c) => c.paymentStatusBreakdown)} dataKey="amountPaisa" nameKey="label" outerRadius={80}>
-              {cats.flatMap((c) => c.paymentStatusBreakdown).map((_, i) => <Cell key={i} fill={["#34d399", "#fbbf24", "#f87171"][i % 3]} />)}
-            </Pie><Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Legend /></PieChart></ResponsiveContainer></div>
+          <div className="card"><div className="card-head"><Layers3 size={16} /><div className="card-title">Categories — click to open detailed analytics</div></div>
+            <div className="grid g3">
+              {cats.map((cat) => <button key={cat.id} className="card" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setSelected(cat)}>
+                <div className="row"><strong>{cat.name}</strong><div className="spacer" /><span className="badge violet">{cat.transactions} bills</span></div>
+                <div className="stat-value mono" style={{ fontSize: 20 }}>{formatMoney(cat.salesPaisa)}</div>
+                <div className="dim small">Received {formatMoney(cat.receivedPaisa)} · Due {formatMoney(cat.outstandingPaisa)}</div>
+                <div className="row small" style={{ marginTop: 8 }}><span>{cat.qty} units</span><div className="spacer" /><span>{cat.products.length} products</span></div>
+              </button>)}
+            </div>
           </div>
-        </div>
+        </>}
 
-        <div className="card"><div className="card-head"><Layers3 size={16} /><div className="card-title">Categories — click to open detailed analytics</div></div>
-          <div className="grid g3">
-            {cats.map((cat) => <button key={cat.id} className="card" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setSelected(cat)}>
-              <div className="row"><strong>{cat.name}</strong><div className="spacer" /><span className="badge violet">{cat.transactions} bills</span></div>
-              <div className="stat-value mono" style={{ fontSize: 20 }}>{formatMoney(cat.salesPaisa)}</div>
-              <div className="dim small">Received {formatMoney(cat.receivedPaisa)} · Due {formatMoney(cat.outstandingPaisa)}</div>
-              <div className="row small" style={{ marginTop: 8 }}><span>{cat.qty} units</span><div className="spacer" /><span>{cat.products.length} products</span></div>
-            </button>)}
-          </div>
-        </div>
-
-        {selected && <CategoryDetail cat={selected} range={range} onBack={() => setSelected(null)}
+        {selected && <CategoryDetail cat={selected} range={range} onBack={() => { if (!focus) setSelected(null); }}
           onProduct={(p) => setProductDetail(p)} onCsv={() => void exportCsv(selected)}
           onPdf={() => void printReport(true, selected)} onPrint={() => void printReport(false, selected)}
           onBill={setBill} />}
@@ -183,13 +196,21 @@ function CategoryDetail({ cat, range, onBack, onProduct, onCsv, onPdf, onPrint, 
             <Bar dataKey="receivedPaisa" name="Received" fill="#34d399" radius={[3, 3, 0, 0]} />
           </BarChart></ResponsiveContainer></div>
         </div>
-        <div className="card"><div className="card-title" style={{ marginBottom: 10 }}>Product-wise sales comparison</div>
-          <div className="chart-box"><ResponsiveContainer><BarChart data={top} layout="vertical">
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" /><XAxis type="number" tick={{ fontSize: 10, fill: "#8b93a6" }} />
-            <YAxis type="category" dataKey="name" width={95} tick={{ fontSize: 10, fill: "#8b93a6" }} />
-            <Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Bar dataKey="salesPaisa" name="Sales" fill="#ef4444" radius={[0, 3, 3, 0]} />
+        <div className="card"><div className="card-title" style={{ marginBottom: 10 }}>Hourly sales performance</div>
+          <div className="chart-box"><ResponsiveContainer><BarChart data={cat.hourly ?? []}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: "#8b93a6" }} />
+            <YAxis tick={{ fontSize: 10, fill: "#8b93a6" }} /><Tooltip formatter={(v: any) => formatMoney(Number(v))} />
+            <Bar dataKey="salesPaisa" name="Sales" fill="#ef4444" radius={[3, 3, 0, 0]} />
+            <Bar dataKey="receivedPaisa" name="Received" fill="#34d399" radius={[3, 3, 0, 0]} />
           </BarChart></ResponsiveContainer></div>
         </div>
+      </div>
+      <div className="card" style={{ marginBottom: 14 }}><div className="card-title" style={{ marginBottom: 10 }}>Product-wise sales comparison</div>
+        <div className="chart-box"><ResponsiveContainer><BarChart data={top} layout="vertical">
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" /><XAxis type="number" tick={{ fontSize: 10, fill: "#8b93a6" }} />
+          <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 10, fill: "#8b93a6" }} />
+          <Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Bar dataKey="salesPaisa" name="Sales" fill="#dc2626" radius={[0, 3, 3, 0]} />
+        </BarChart></ResponsiveContainer></div>
       </div>
       <div className="card"><div className="card-head"><div className="card-title">Product-wise report</div><div className="spacer" /><span className="dim small">Click a product for its sales history</span></div>
         {!cat.products.length ? <Empty /> : <div className="tbl-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Sales</th><th>Received</th><th>Paid (allocated)</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>

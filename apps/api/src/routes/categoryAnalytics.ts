@@ -18,6 +18,11 @@ function params(c: AppContext): { from: string; to: string } {
   return { from, to };
 }
 
+function hourOf(ts: number, tz: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ts));
+  return `${(parts.find((p) => p.type === "hour")?.value ?? "00").padStart(2, "0")}:00`;
+}
+
 interface ItemRow {
   item_id: string;
   bill_id: string;
@@ -48,6 +53,7 @@ type CategoryStat = {
   id: string; name: string; salesPaisa: number; receivedPaisa: number; outstandingPaisa: number;
   qty: number; transactions: number; discountsPaisa: number; avgOrderPaisa: number;
   products: ProductStat[]; daily: { date: string; salesPaisa: number; receivedPaisa: number }[];
+  hourly: { hour: string; salesPaisa: number; receivedPaisa: number }[];
   paymentStatusBreakdown: { label: string; amountPaisa: number }[];
 };
 
@@ -136,16 +142,18 @@ export async function buildCategoryReport(c: AppContext, from: string, to: strin
   const salesAlloc = new Map<string, ReturnType<typeof allocate>>();
   for (const [billId, rows] of inRangeBills) salesAlloc.set(billId, allocate(toAllocatable(rows), billPayments[billId] ?? []));
 
-  const receivedByItem = new Map<string, { total: number; byDate: Map<string, number> }>();
+  const receivedByItem = new Map<string, { total: number; byDate: Map<string, number>; byHour: Map<string, number> }>();
   for (const { payment, billId } of rangePayments) {
     const rows = allByBill.get(billId);
     if (!rows) continue;
     const one = allocate(toAllocatable(rows), [payment]);
+    const hk = hourOf(payment.receivedAt, c.env.BUSINESS_TIMEZONE);
     for (const [itemId, a] of one) {
       if (!a.paidPaisa) continue;
-      const entry = receivedByItem.get(itemId) ?? { total: 0, byDate: new Map<string, number>() };
+      const entry = receivedByItem.get(itemId) ?? { total: 0, byDate: new Map<string, number>(), byHour: new Map<string, number>() };
       entry.total += a.paidPaisa;
       for (const [date, amount] of a.receivedByDate) entry.byDate.set(date, (entry.byDate.get(date) ?? 0) + amount);
+      entry.byHour.set(hk, (entry.byHour.get(hk) ?? 0) + a.paidPaisa);
       receivedByItem.set(itemId, entry);
     }
   }
@@ -153,12 +161,13 @@ export async function buildCategoryReport(c: AppContext, from: string, to: strin
   const report = new Map<string, CategoryStat>();
   const productsByCategory = new Map<string, Map<string, ProductStat>>();
   const dailyByCategory = new Map<string, Map<string, { salesPaisa: number; receivedPaisa: number }>>();
+  const hourlyByCategory = new Map<string, Map<string, { salesPaisa: number; receivedPaisa: number }>>();
   const billsByCategory = new Map<string, Set<string>>();
 
   const ensureCategory = (id: string, name: string): CategoryStat => {
     let cat = report.get(id);
     if (!cat) {
-      cat = { id, name, salesPaisa: 0, receivedPaisa: 0, outstandingPaisa: 0, qty: 0, transactions: 0, discountsPaisa: 0, avgOrderPaisa: 0, products: [], daily: [], paymentStatusBreakdown: [] };
+      cat = { id, name, salesPaisa: 0, receivedPaisa: 0, outstandingPaisa: 0, qty: 0, transactions: 0, discountsPaisa: 0, avgOrderPaisa: 0, products: [], daily: [], hourly: [], paymentStatusBreakdown: [] };
       report.set(id, cat);
     }
     return cat;
@@ -185,6 +194,12 @@ export async function buildCategoryReport(c: AppContext, from: string, to: strin
       d.receivedPaisa += amount;
       daily.set(date, d);
     }
+    const hourly = hourlyByCategory.get(cat.id) ?? hourlyByCategory.set(cat.id, new Map()).get(cat.id)!;
+    for (const [hk, amount] of received.byHour) {
+      const h = hourly.get(hk) ?? { salesPaisa: 0, receivedPaisa: 0 };
+      h.receivedPaisa += amount;
+      hourly.set(hk, h);
+    }
     const p = ensureProduct(cat.id, item);
     p.receivedPaisa += received.total;
     if (p.salesPaisa === 0 && p.qty === 0) p.paymentStatus = "paid";
@@ -209,6 +224,11 @@ export async function buildCategoryReport(c: AppContext, from: string, to: strin
     const day = daily.get(item.bill_date) ?? { salesPaisa: 0, receivedPaisa: 0 };
     day.salesPaisa += Number(item.line_total_paisa);
     daily.set(item.bill_date, day);
+    const hourly = hourlyByCategory.get(cat.id) ?? hourlyByCategory.set(cat.id, new Map()).get(cat.id)!;
+    const hk = hourOf(Number(item.created_at), c.env.BUSINESS_TIMEZONE);
+    const hr = hourly.get(hk) ?? { salesPaisa: 0, receivedPaisa: 0 };
+    hr.salesPaisa += Number(item.line_total_paisa);
+    hourly.set(hk, hr);
 
     const p = ensureProduct(cat.id, item);
     p.qty += Number(item.qty);
@@ -233,6 +253,12 @@ export async function buildCategoryReport(c: AppContext, from: string, to: strin
       d.receivedPaisa += amount;
       daily.set(date, d);
     }
+    const hourly = hourlyByCategory.get(cat.id) ?? hourlyByCategory.set(cat.id, new Map()).get(cat.id)!;
+    for (const [hk, amount] of received.byHour) {
+      const h = hourly.get(hk) ?? { salesPaisa: 0, receivedPaisa: 0 };
+      h.receivedPaisa += amount;
+      hourly.set(hk, h);
+    }
     const p = ensureProduct(cat.id, item);
     p.receivedPaisa += received.total;
     if (p.qty === 0 && p.salesPaisa === 0) p.paymentStatus = "paid";
@@ -243,6 +269,7 @@ export async function buildCategoryReport(c: AppContext, from: string, to: strin
     cat.avgOrderPaisa = cat.transactions ? Math.round(cat.salesPaisa / cat.transactions) : 0;
     cat.products = [...(productsByCategory.get(cat.id)?.values() ?? [])].sort((a, b) => b.qty - a.qty || b.salesPaisa - a.salesPaisa);
     cat.daily = [...(dailyByCategory.get(cat.id)?.entries() ?? [])].map(([date, v]) => ({ date, ...v })).sort((a, b) => a.date.localeCompare(b.date));
+    cat.hourly = [...(hourlyByCategory.get(cat.id)?.entries() ?? [])].map(([hour, v]) => ({ hour, ...v })).sort((a, b) => a.hour.localeCompare(b.hour));
     cat.paymentStatusBreakdown = [
       { label: "PAID", amountPaisa: cat.products.filter((p) => p.paymentStatus === "paid").reduce((s, p) => s + p.salesPaisa, 0) },
       { label: "PARTIAL", amountPaisa: cat.products.filter((p) => p.paymentStatus === "partial").reduce((s, p) => s + p.outstandingPaisa, 0) },

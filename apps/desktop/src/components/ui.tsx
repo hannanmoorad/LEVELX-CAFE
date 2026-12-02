@@ -70,7 +70,7 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`badge ${map[status] ?? "gray"}`}>{status.replace("_", " ").toUpperCase()}</span>;
 }
 
-export function Stat({ label, value, foot, icon }: { label: string; value: string; foot?: string; icon?: ReactNode }) {
+export function Stat({ label, value, foot, icon }: { label: string; value: string; foot?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="stat">
       {icon && <div className="ico">{icon}</div>}

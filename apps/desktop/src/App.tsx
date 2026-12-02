@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, MousePointer2, WalletCards, UsersRound, Package, Tags, Sparkles,
-  History, CreditCard, ChartNoAxesCombined, Boxes, Settings2, LogOut, WifiOff, Wifi,
+  History, CreditCard, ChartNoAxesCombined, Boxes, Settings2, LogOut, WifiOff, Wifi, Gamepad2, UtensilsCrossed, CupSoda, Cookie,
 } from "lucide-react";
 import { clearToken, getToken, api, health } from "./lib/api.js";
 import { useAuth } from "./lib/store.js";
 import { Login } from "./components/Login.js";
 import { ToastProvider, useToast } from "./components/ui.js";
-import { Dashboard, SalesHistory, Payments } from "./pages/Operations.js";
+import { Dashboard, SalesHistory, Payments, Stations } from "./pages/Operations.js";
 import { Receivables } from "./pages/Receivables.js";
 import { POS } from "./pages/POS.js";
 import { Categories, CustomItems, Inventory, Products } from "./pages/Catalog.js";
@@ -18,18 +18,23 @@ import { CategoryAnalytics } from "./pages/CategoryAnalytics.js";
 interface NavItem { id: string; label: string; icon: ReactNode; group: string }
 
 const NAV: NavItem[] = [
-  { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={17} />, group: "OVERVIEW" },
-  { id: "pos", label: "POS / New Sale", icon: <MousePointer2 size={17} />, group: "OVERVIEW" },
-  { id: "receivables", label: "Pending Receivables", icon: <WalletCards size={17} />, group: "OVERVIEW" },
-  { id: "sales", label: "Sales History", icon: <History size={17} />, group: "SALES" },
-  { id: "payments", label: "Payments", icon: <CreditCard size={17} />, group: "SALES" },
-  { id: "reports", label: "Reports & Analytics", icon: <ChartNoAxesCombined size={17} />, group: "SALES" },
-  { id: "category-analytics", label: "Category Analytics", icon: <ChartNoAxesCombined size={17} />, group: "SALES" },
-  { id: "products", label: "Products", icon: <Package size={17} />, group: "CATALOGUE" },
-  { id: "categories", label: "Categories", icon: <Tags size={17} />, group: "CATALOGUE" },
-  { id: "custom", label: "Custom Items", icon: <Sparkles size={17} />, group: "CATALOGUE" },
-  { id: "inventory", label: "Inventory / Stock", icon: <Boxes size={17} />, group: "CATALOGUE" },
-  { id: "customers", label: "Customers", icon: <UsersRound size={17} />, group: "PEOPLE" },
+  { id: "dashboard", label: "Main Overview", icon: <LayoutDashboard size={17} />, group: "DASHBOARD" },
+  { id: "pos", label: "POS / New Sale", icon: <MousePointer2 size={17} />, group: "BUSINESS" },
+  { id: "receivables", label: "Pending Receivables", icon: <WalletCards size={17} />, group: "BUSINESS" },
+  { id: "customers", label: "Customers", icon: <UsersRound size={17} />, group: "BUSINESS" },
+  { id: "products", label: "Products", icon: <Package size={17} />, group: "BUSINESS" },
+  { id: "categories", label: "Categories", icon: <Tags size={17} />, group: "BUSINESS" },
+  { id: "inventory", label: "Inventory / Stock", icon: <Boxes size={17} />, group: "BUSINESS" },
+  { id: "stations", label: "Gaming Stations", icon: <Gamepad2 size={17} />, group: "BUSINESS" },
+  { id: "sales", label: "Sales History", icon: <History size={17} />, group: "BUSINESS" },
+  { id: "payments", label: "Payments", icon: <CreditCard size={17} />, group: "BUSINESS" },
+  { id: "all-sales", label: "All Sales", icon: <ChartNoAxesCombined size={17} />, group: "SALES ANALYTICS" },
+  { id: "food-analytics", label: "Food Analytics", icon: <UtensilsCrossed size={17} />, group: "SALES ANALYTICS" },
+  { id: "drinks-analytics", label: "Drinks Analytics", icon: <CupSoda size={17} />, group: "SALES ANALYTICS" },
+  { id: "snacks-analytics", label: "Chips & Snacks Analytics", icon: <Cookie size={17} />, group: "SALES ANALYTICS" },
+  { id: "custom-analytics", label: "Custom Items Analytics", icon: <Sparkles size={17} />, group: "SALES ANALYTICS" },
+  { id: "gaming-analytics", label: "Gaming Analytics", icon: <Gamepad2 size={17} />, group: "SALES ANALYTICS" },
+  { id: "reports", label: "Reports & Exports", icon: <ChartNoAxesCombined size={17} />, group: "REPORTS" },
   { id: "settings", label: "Settings", icon: <Settings2 size={17} />, group: "ADMIN" },
 ];
 
@@ -64,11 +69,18 @@ function Shell() {
       case "sales": return <SalesHistory />;
       case "payments": return <Payments />;
       case "reports": return <Reports />;
+      case "all-sales":
       case "category-analytics": return <CategoryAnalytics />;
+      case "food-analytics": return <CategoryAnalytics focus="food" />;
+      case "drinks-analytics": return <CategoryAnalytics focus="drinks" />;
+      case "snacks-analytics": return <CategoryAnalytics focus="snacks" />;
+      case "custom-analytics": return <CategoryAnalytics focus="custom" />;
+      case "gaming-analytics": return <CategoryAnalytics focus="gaming" />;
       case "products": return <Products onCustom={() => setPage("custom")} />;
       case "categories": return <Categories />;
       case "custom": return <CustomItems />;
       case "inventory": return <Inventory />;
+      case "stations": return <Stations />;
       case "customers": return <Customers />;
       case "settings": return user?.role === "owner" ? <SettingsPage /> : <Dashboard go={setPage} />;
       default: return <Dashboard go={setPage} />;

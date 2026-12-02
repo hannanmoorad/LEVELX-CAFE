@@ -87,6 +87,11 @@ export async function buildReport(c: AppContext, q: ReportQuery): Promise<Record
   for (const b of bills) { const d = String(b.business_date); ensure(d).salesPaisa += Number(b.total_paisa); ensure(d).bills += 1; }
   for (const p of payments) { const d = String(p.business_date); ensure(d).paymentsPaisa += Number(p.amount_paisa); }
 
+  const hourly: Record<string, { salesPaisa: number; paymentsPaisa: number; bills: number }> = {};
+  const ensureH = (h: string) => (hourly[h] ??= { salesPaisa: 0, paymentsPaisa: 0, bills: 0 });
+  for (const b of bills) { const h = String(hourOf(Number(b.created_at), tz)).padStart(2, "0"); ensureH(h).salesPaisa += Number(b.total_paisa); ensureH(h).bills += 1; }
+  for (const p of payments) { const h = String(hourOf(Number(p.received_at), tz)).padStart(2, "0"); ensureH(h).paymentsPaisa += Number(p.amount_paisa); }
+
   const transactions = [
     ...bills.map((b) => ({ type: "sale", id: b.bill_number, at: b.created_at, customer: b.customer_name ?? b.guest_name ?? "Guest", amountPaisa: Number(b.total_paisa) })),
     ...payments.map((p) => ({ type: "payment", id: p.bill_number, at: p.received_at, customer: p.customer_name ?? "Guest", amountPaisa: Number(p.amount_paisa), method: p.method })),
@@ -105,6 +110,7 @@ export async function buildReport(c: AppContext, q: ReportQuery): Promise<Record
     byCategory,
     byProduct: Object.entries(byProduct).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.revenuePaisa - a.revenuePaisa),
     daily: Object.entries(daily).map(([date, v]) => ({ date, ...v })).sort((a, b) => a.date.localeCompare(b.date)),
+    hourly: Object.entries(hourly).map(([hour, v]) => ({ hour: `${hour}:00`, ...v })).sort((a, b) => a.hour.localeCompare(b.hour)),
     gamingRevenuePaisa,
     customRevenuePaisa,
     transactions,
