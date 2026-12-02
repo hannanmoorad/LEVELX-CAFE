@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, MousePointer2, WalletCards, UsersRound, Package, Tags, Sparkles,
-  History, CreditCard, ChartNoAxesCombined, MonitorCog, Boxes, ShieldCheck, Settings2, LogOut, WifiOff, Wifi,
+  History, CreditCard, ChartNoAxesCombined, Boxes, ShieldCheck, Settings2, LogOut, WifiOff, Wifi,
 } from "lucide-react";
 import { clearToken, getToken, api, health } from "./lib/api.js";
 import { useAuth } from "./lib/store.js";
 import { Login } from "./components/Login.js";
 import { ToastProvider, useToast } from "./components/ui.js";
-import { Dashboard, SalesHistory, Payments, Stations } from "./pages/Operations.js";
+import { Dashboard, SalesHistory, Payments } from "./pages/Operations.js";
 import { Receivables } from "./pages/Receivables.js";
 import { POS } from "./pages/POS.js";
 import { Categories, CustomItems, Inventory, Products } from "./pages/Catalog.js";
@@ -30,7 +30,6 @@ const NAV: NavItem[] = [
   { id: "custom", label: "Custom Items", icon: <Sparkles size={17} />, group: "CATALOGUE" },
   { id: "inventory", label: "Inventory / Stock", icon: <Boxes size={17} />, group: "CATALOGUE" },
   { id: "customers", label: "Customers", icon: <UsersRound size={17} />, group: "PEOPLE" },
-  { id: "stations", label: "Gaming Stations", icon: <MonitorCog size={17} />, group: "OPERATIONS" },
   { id: "staff", label: "Staff & Permissions", icon: <ShieldCheck size={17} />, group: "ADMIN" },
   { id: "settings", label: "Settings", icon: <Settings2 size={17} />, group: "ADMIN" },
 ];
@@ -71,7 +70,6 @@ function Shell() {
       case "custom": return <CustomItems />;
       case "inventory": return <Inventory />;
       case "customers": return <Customers />;
-      case "stations": return <Stations />;
       case "staff": return <Staff />;
       case "settings": return <SettingsPage />;
       default: return <Dashboard go={setPage} />;
