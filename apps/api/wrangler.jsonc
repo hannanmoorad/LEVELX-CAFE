@@ -49,15 +49,15 @@
         {
           "binding": "DB",
           "database_name": "levelx-cafe-db",
-          "database_id": "REPLACE_WITH_PRODUCTION_D1_ID",
+          "database_id": "4ede2960-2d29-4c8f-9222-1fdba29b2e80",
           "migrations_dir": "migrations"
         }
       ],
-      "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "levelx-cafe-assets" }],
+      "r2_buckets": [],
       "vars": {
         "APP_NAME": "LEVELX CAFE",
         "BUSINESS_TIMEZONE": "Asia/Karachi",
-        "ALLOWED_ORIGINS": "null"
+        "ALLOWED_ORIGINS": "*"
       },
       "observability": { "enabled": true }
     }

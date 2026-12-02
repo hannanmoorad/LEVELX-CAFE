@@ -10,6 +10,7 @@ export function mountMedia(app: App): void {
   app.post("/media/logo", async (c) => {
     const p = requirePermission(c, "settings.manage");
     if (p.role !== "owner") fail(403, "FORBIDDEN", "Owner access required");
+    if (!c.env.ASSETS) fail(503, "STORAGE_UNAVAILABLE", "R2 storage is not configured. Enable R2 and bind ASSETS bucket.");
     const body = z.object({ dataUrl: z.string().min(20).max(2_000_000) }).parse(await c.req.json());
     const match = /^data:(image\/(png|jpeg|jpg|webp|gif));base64,(.+)$/s.exec(body.dataUrl);
     if (!match) fail(400, "INVALID_IMAGE", "Provide a PNG, JPEG, WebP or GIF data URL");
@@ -26,6 +27,7 @@ export function mountMedia(app: App): void {
 
   app.put("/media/:key", async (c) => {
     requirePermission(c, "products.manage");
+    if (!c.env.ASSETS) fail(503, "STORAGE_UNAVAILABLE", "R2 storage is not configured. Enable R2 and bind ASSETS bucket.");
     const key = `products/${c.req.param("key").replace(/[^a-zA-Z0-9._-]/g, "")}`;
     const contentType = c.req.header("Content-Type") ?? "application/octet-stream";
     if (!contentType.startsWith("image/")) fail(400, "INVALID_FILE", "Only images can be uploaded");
@@ -34,6 +36,7 @@ export function mountMedia(app: App): void {
   });
 
   app.get("/media/*", async (c) => {
+    if (!c.env.ASSETS) fail(404, "NOT_FOUND", "Image not found");
     const key = c.req.path.replace(/^\/media\//, "");
     const object = await c.env.ASSETS.get(key);
     if (!object) fail(404, "NOT_FOUND", "Image not found");

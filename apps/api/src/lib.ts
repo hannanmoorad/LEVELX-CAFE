@@ -4,7 +4,7 @@ import { randomId, hashToken } from "./crypto.js";
 
 export interface Env {
   DB: D1Database;
-  ASSETS: R2Bucket;
+  ASSETS?: R2Bucket;
   APP_NAME: string;
   BUSINESS_TIMEZONE: string;
   ALLOWED_ORIGINS: string;
