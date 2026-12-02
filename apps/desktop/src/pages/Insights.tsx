@@ -65,8 +65,8 @@ export function Reports() {
               <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" />
               <XAxis dataKey="date" tick={{ fill: "#8b93a6", fontSize: 10 }} /><YAxis tick={{ fill: "#8b93a6", fontSize: 10 }} />
               <Tooltip contentStyle={{ background: "#141823", border: "1px solid #232a3a", borderRadius: 8 }} formatter={(v: any) => formatMoney(Number(v))} />
-              <Bar dataKey="salesPaisa" name="Sales" fill="#8b6cff" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="paymentsPaisa" name="Payments" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="salesPaisa" name="Sales" fill="#dc2626" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="paymentsPaisa" name="Payments" fill="#f5f5f5" radius={[4, 4, 0, 0]} />
             </BarChart></ResponsiveContainer></div>}
           </div>
           <div className="card"><div className="card-title" style={{ marginBottom: 12 }}>Payment methods</div>

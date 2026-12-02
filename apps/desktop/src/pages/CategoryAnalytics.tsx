@@ -7,7 +7,7 @@ import { useGet } from "../lib/hooks.js";
 import { Empty, Loading, Modal, PageHead, Stat, errText, useToast } from "../components/ui.js";
 import { BillDetail } from "./Receivables.js";
 
-const COLORS = ["#8b6cff", "#3b82f6", "#38bdf8", "#34d399", "#fbbf24", "#f87171", "#a78bfa"];
+const COLORS = ["#dc2626", "#f87171", "#fca5a5", "#ffffff", "#a3a3a3", "#fbbf24", "#34d399"];
 
 function pkDate(d: Date) {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
@@ -179,7 +179,7 @@ function CategoryDetail({ cat, range, onBack, onProduct, onCsv, onPdf, onPrint, 
           <div className="chart-box"><ResponsiveContainer><BarChart data={cat.daily}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" /><XAxis dataKey="date" tick={{ fontSize: 10, fill: "#8b93a6" }} />
             <YAxis tick={{ fontSize: 10, fill: "#8b93a6" }} /><Tooltip formatter={(v: any) => formatMoney(Number(v))} />
-            <Bar dataKey="salesPaisa" name="Sales" fill="#8b6cff" radius={[3, 3, 0, 0]} />
+            <Bar dataKey="salesPaisa" name="Sales" fill="#dc2626" radius={[3, 3, 0, 0]} />
             <Bar dataKey="receivedPaisa" name="Received" fill="#34d399" radius={[3, 3, 0, 0]} />
           </BarChart></ResponsiveContainer></div>
         </div>
@@ -187,7 +187,7 @@ function CategoryDetail({ cat, range, onBack, onProduct, onCsv, onPdf, onPrint, 
           <div className="chart-box"><ResponsiveContainer><BarChart data={top} layout="vertical">
             <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" /><XAxis type="number" tick={{ fontSize: 10, fill: "#8b93a6" }} />
             <YAxis type="category" dataKey="name" width={95} tick={{ fontSize: 10, fill: "#8b93a6" }} />
-            <Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Bar dataKey="salesPaisa" name="Sales" fill="#3b82f6" radius={[0, 3, 3, 0]} />
+            <Tooltip formatter={(v: any) => formatMoney(Number(v))} /><Bar dataKey="salesPaisa" name="Sales" fill="#ef4444" radius={[0, 3, 3, 0]} />
           </BarChart></ResponsiveContainer></div>
         </div>
       </div>

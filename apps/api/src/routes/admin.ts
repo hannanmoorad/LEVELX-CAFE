@@ -28,7 +28,7 @@ export function mountAdmin(app: App): void {
   app.get("/staff", async (c) => {
     requirePermission(c, "staff.manage");
     const { limit, offset } = parsePagination(c);
-    const rows = await c.env.DB.prepare("SELECT id,username,name,email,role_key,active,created_at,last_login_at FROM users ORDER BY created_at LIMIT ? OFFSET ?")
+    const rows = await c.env.DB.prepare("SELECT id,username,name,email,role_key,active,created_at,last_login_at,CASE WHEN pin_hash IS NOT NULL THEN 1 ELSE 0 END AS has_pin FROM users ORDER BY created_at LIMIT ? OFFSET ?")
       .bind(limit, offset).all();
     const count = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
     return c.json({ staff: rows.results, total: count?.n ?? 0 });
@@ -63,17 +63,17 @@ export function mountAdmin(app: App): void {
       role: z.enum(["owner", "manager", "cashier"]).optional(), active: z.boolean().optional(),
       password: z.string().min(8).optional(), pin: z.string().regex(/^\d{4,8}$/).nullable().optional(),
     }).parse(await c.req.json());
-    const old = await c.env.DB.prepare("SELECT id,name,email,role_key,active FROM users WHERE id=?").bind(c.req.param("id")).first<Record<string, unknown>>();
+    const old = await c.env.DB.prepare("SELECT id,name,email,role_key,active,password_hash,pin_hash FROM users WHERE id=?").bind(c.req.param("id")).first<Record<string, unknown>>();
     if (!old) fail(404, "NOT_FOUND", "Staff member not found");
+    const passwordHash = b.password ? await hashSecret(b.password) : String(old.password_hash);
+    const pinHash = b.pin === null ? null : b.pin ? await hashSecret(b.pin, { iterations: 100_000 }) : (old.pin_hash == null ? null : String(old.pin_hash));
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE users SET name=?,email=?,role_key=?,active=?,password_hash=?,pin_hash=? WHERE id=?").bind(
         b.name ?? old.name, b.email !== undefined ? b.email : old.email, b.role ?? old.role_key,
         b.active === undefined ? old.active : (b.active ? 1 : 0),
-        b.password ? await hashSecret(b.password) : null,
-        b.pin === null ? null : (b.pin ? await hashSecret(b.pin, { iterations: 100_000 }) : null),
-        old.id,
+        passwordHash, pinHash, old.id,
       ),
-      await audit(c, "staff.update", "users", String(old.id), old, b),
+      await audit(c, "staff.update", "users", String(old.id), { id: old.id, name: old.name, email: old.email, role_key: old.role_key, active: old.active }, { ...b, password: b.password ? "[reset]" : undefined, pin: b.pin === null ? null : b.pin ? "[reset]" : undefined }),
     ]);
     return c.json({ ok: true });
   });

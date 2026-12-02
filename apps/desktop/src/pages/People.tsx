@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Plus, UsersRound, ShieldCheck } from "lucide-react";
+import { Search, Plus, UsersRound, ShieldCheck, Pencil, KeyRound } from "lucide-react";
 import { formatMoney } from "@levelx/shared";
 import { api } from "../lib/api.js";
 import { useGet, useSend } from "../lib/hooks.js";
@@ -92,6 +92,7 @@ function CustomerProfile({ id, onClose }: { id: string; onClose: () => void }) {
 
 export function Staff() {
   const [create, setCreate] = useState(false);
+  const [edit, setEdit] = useState<any | null>(null);
   const list = useGet<{ staff: any[] }>(["staff"], "/api/staff");
   const roles = useGet<{ roles: any[]; permissions: any[] }>(["roles"], "/api/roles");
   const send = useSend();
@@ -103,8 +104,15 @@ export function Staff() {
     <div>
       <PageHead title="Staff & Permissions" desc="Server-side role enforcement · every sensitive action is audited" actions={<button className="btn primary" onClick={() => setCreate(true)}><Plus size={14} /> Add staff</button>} />
       <div className="tbl-wrap" style={{ marginBottom: 16 }}>
-        {!list.data?.staff?.length ? <Empty /> : <table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Active</th><th>Last login</th></tr></thead><tbody>
-          {list.data.staff.map((u) => <tr key={u.id}><td><strong>{u.name}</strong></td><td className="mono">{u.username}</td><td><span className="badge violet">{u.role_key.toUpperCase()}</span></td><td><StatusBadge status={u.active ? "available" : "maintenance"} /></td><td className="dim small">{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "—"}</td></tr>)}
+        {!list.data?.staff?.length ? <Empty /> : <table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>PIN</th><th>Active</th><th>Last login</th><th></th></tr></thead><tbody>
+          {list.data.staff.map((u) => <tr key={u.id}>
+            <td><strong>{u.name}</strong></td><td className="mono">{u.username}</td>
+            <td><span className="badge violet">{u.role_key.toUpperCase()}</span></td>
+            <td>{u.has_pin ? <span className="badge green">SET</span> : <span className="badge gray">NONE</span>}</td>
+            <td><StatusBadge status={u.active ? "available" : "maintenance"} /></td>
+            <td className="dim small">{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "—"}</td>
+            <td><button className="btn sm" onClick={() => setEdit(u)}><Pencil size={12} /> Edit</button></td>
+          </tr>)}
         </tbody></table>}
       </div>
       <div className="card">
@@ -121,26 +129,67 @@ export function Staff() {
         </div>}
       </div>
       {create && <StaffForm onClose={() => setCreate(false)} />}
+      {edit && <StaffEditForm staff={edit} onClose={() => setEdit(null)} />}
     </div>
   );
 }
 
 function StaffForm({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState<any>({ username: "", name: "", role: "cashier", password: "", pin: "" });
-  const toast = useToast(); const set = (k: string, v: any) => setF((s: any) => ({ ...s, [k]: v }));
+  const toast = useToast(); const send = useSend(); const set = (k: string, v: any) => setF((s: any) => ({ ...s, [k]: v }));
   return (
     <Modal title="Add staff member" onClose={onClose}>
       <div className="grid g2">
         <Field label="Full name *"><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label="Username *"><input className="input" value={f.username} onChange={(e) => set("username", e.target.value)} /></Field>
         <Field label="Role"><select className="select" value={f.role} onChange={(e) => set("role", e.target.value)}><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="owner">Owner</option></select></Field>
-        <Field label="Password *"><input className="input" value={f.password} onChange={(e) => set("password", e.target.value)} /></Field>
-        <Field label="PIN (optional)"><input className="input mono" value={f.pin} onChange={(e) => set("pin", e.target.value)} /></Field>
+        <Field label="Password *"><input className="input" type="password" value={f.password} onChange={(e) => set("password", e.target.value)} placeholder="Min 8 characters" /></Field>
+        <Field label="PIN (optional)"><input className="input mono" type="password" inputMode="numeric" value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="4-8 digits" /></Field>
       </div>
       <button className="btn primary block" style={{ marginTop: 16 }} onClick={async () => {
-        try { await api("/api/staff", { method: "POST", body: { ...f, pin: f.pin || undefined } }); toast.push("Staff member created"); onClose(); }
+        try { await send.mutateAsync({ path: "/api/staff", method: "POST", body: { ...f, pin: f.pin || undefined } }); toast.push("Staff member created"); onClose(); }
         catch (e) { toast.push(errText(e), "err"); }
       }}>Create account</button>
+    </Modal>
+  );
+}
+
+function StaffEditForm({ staff, onClose }: { staff: any; onClose: () => void }) {
+  const [f, setF] = useState({ name: staff.name ?? "", email: staff.email ?? "", role: staff.role_key ?? "cashier", active: !!staff.active, password: "", pin: "", clearPin: false });
+  const toast = useToast(); const send = useSend();
+  const set = (k: string, v: any) => setF((s) => ({ ...s, [k]: v }));
+  return (
+    <Modal title={`Edit staff — ${staff.username}`} onClose={onClose}>
+      <div className="grid g2">
+        <Field label="Full name"><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} /></Field>
+        <Field label="Email"><input className="input" value={f.email} onChange={(e) => set("email", e.target.value)} /></Field>
+        <Field label="Role"><select className="select" value={f.role} onChange={(e) => set("role", e.target.value)}><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="owner">Owner</option></select></Field>
+        <Field label="Status"><select className="select" value={f.active ? "active" : "inactive"} onChange={(e) => set("active", e.target.value === "active")}><option value="active">Active</option><option value="inactive">Inactive</option></select></Field>
+      </div>
+      <div className="card" style={{ marginTop: 14, padding: 14, background: "var(--bg-card-2)" }}>
+        <div className="row" style={{ marginBottom: 10 }}><KeyRound size={14} /><strong className="small">Reset credentials (owner)</strong><div className="spacer" /><span className={`badge ${staff.has_pin ? "green" : "gray"}`}>{staff.has_pin ? "PIN set" : "No PIN"}</span></div>
+        <div className="grid g2">
+          <Field label="New password (leave blank to keep)"><input className="input" type="password" value={f.password} onChange={(e) => set("password", e.target.value)} placeholder="Min 8 characters" /></Field>
+          <Field label="New PIN (leave blank to keep)">
+            <input className="input mono" type="password" inputMode="numeric" value={f.pin} disabled={f.clearPin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="4-8 digits" />
+          </Field>
+        </div>
+        <label className="row small" style={{ marginTop: 10 }}><input type="checkbox" checked={f.clearPin} onChange={(e) => set("clearPin", e.target.checked)} /> Clear PIN (disable PIN login for this user)</label>
+      </div>
+      <div className="row" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn primary" onClick={async () => {
+          try {
+            const body: any = { name: f.name, email: f.email || null, role: f.role, active: f.active };
+            if (f.password) body.password = f.password;
+            if (f.clearPin) body.pin = null;
+            else if (f.pin) body.pin = f.pin;
+            await send.mutateAsync({ path: `/api/staff/${staff.id}`, method: "PATCH", body });
+            toast.push("Staff updated");
+            onClose();
+          } catch (e) { toast.push(errText(e), "err"); }
+        }}>Save changes</button>
+      </div>
     </Modal>
   );
 }
