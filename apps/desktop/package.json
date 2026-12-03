@@ -8,7 +8,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "electron": "electron .",
-    "dist": "npm run build && electron-builder --win --dir"
+    "dist": "set \"VITE_API_URL=https://levelx-cafe-api.hannanmoorad17.workers.dev\" && npm run build && electron-builder --win nsis",
+    "dist:dir": "set \"VITE_API_URL=https://levelx-cafe-api.hannanmoorad17.workers.dev\" && npm run build && electron-builder --win --dir"
   },
   "dependencies": {
     "@levelx/shared": "*",
@@ -19,11 +20,13 @@
     "recharts": "^3.6.0",
     "zustand": "^5.0.10"
   },
+  "author": "LEVELX CAFE",
+  "description": "LEVELX CAFE POS Desktop",
   "devDependencies": {
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^5.1.4",
-    "electron": "^45.6.0",
+    "electron": "45.6.0",
     "electron-builder": "^26.4.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.1"
@@ -31,9 +34,10 @@
   "build": {
     "appId": "com.levelx.cafe.pos",
     "productName": "LEVELX CAFE POS",
+    "electronVersion": "45.6.0",
     "directories": { "output": "release" },
     "files": ["electron/**/*", "dist/**/*", "package.json"],
     "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "LEVELX-CAFE-POS-Setup-${version}.${ext}" }
   }
 }

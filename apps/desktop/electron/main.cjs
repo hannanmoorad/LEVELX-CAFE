@@ -82,7 +82,7 @@ ipcMain.handle("token:clear", () => { writeToken(""); return true; });
 
 ipcMain.handle("api:request", async (_e, { path: apiPath, method = "GET", body }) => {
   const config = readConfig();
-  const base = config.apiBase || process.env.LEVELX_API_URL || "http://127.0.0.1:8787";
+  const base = config.apiBase || process.env.LEVELX_API_URL || (app.isPackaged ? "https://levelx-cafe-api.hannanmoorad17.workers.dev" : "http://127.0.0.1:8787");
   const token = readToken();
   const headers = { "Content-Type": "application/json", Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;

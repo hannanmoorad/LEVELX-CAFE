@@ -57,7 +57,7 @@
       "vars": {
         "APP_NAME": "LEVELX CAFE",
         "BUSINESS_TIMEZONE": "Asia/Karachi",
-        "ALLOWED_ORIGINS": "*"
+        "ALLOWED_ORIGINS": "https://levelx-cafe.pages.dev"
       },
       "observability": { "enabled": true }
     }
