@@ -23,11 +23,11 @@ INSERT OR IGNORE INTO role_permissions(role_key, permission) VALUES
 
 INSERT OR IGNORE INTO users(id, username, name, email, password_hash, pin_hash, role_key, active, created_at) VALUES
   ('usr_owner','owner','Cafe Owner',NULL,
-   'pbkdf2$210000$0f1e2d3c4b5a69788796a5b4c3d2e1f0$41a4836d4c721414290f9e7acd83b2d96675bbdb7925213ef7dbb19371dcd82e',
+   'pbkdf2$100000$0f1e2d3c4b5a69788796a5b4c3d2e1f0$a745f96f54770f6e1cd6eb6781ae9e4cb899ee556c884f0324585a86a6e6a686',
    'pbkdf2$100000$0f1e2d3c4b5a69788796a5b4c3d2e1f0$0a12a8de924ffe75d04274dea0d0e3b1a7aa08a4a43c116b340b9ea0c3ce638e',
    'owner',1,1767225600000),
   ('usr_cashier_1','cashier','Counter Staff',NULL,
-   'pbkdf2$210000$1f2e3d4c5b6a79888796a5b4c3d2e1f0$9d73521447dc0ff131674c46041923cf45fb9e80d49a2480e068bb465d376bc2',
+   'pbkdf2$100000$1f2e3d4c5b6a79888796a5b4c3d2e1f0$bc4ca4015b379454f70fd7fd8c607e169efe41d3512bf42a349aeeee98eea0b3',
    'pbkdf2$100000$1f2e3d4c5b6a79888796a5b4c3d2e1f0$d2ad7a3d5b7c889357da0ff14cc917a0105acad0eb9e8773c87d25547b097471',
    'cashier',1,1767225600000);
 

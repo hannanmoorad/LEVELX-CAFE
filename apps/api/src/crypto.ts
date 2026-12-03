@@ -31,7 +31,7 @@ export async function hashSecret(
   secret: string,
   opts: { iterations?: number; saltHex?: string } = {},
 ): Promise<string> {
-  const iterations = opts.iterations ?? 210_000;
+  const iterations = opts.iterations ?? 100_000;
   const salt = opts.saltHex ? fromHex(opts.saltHex) : crypto.getRandomValues(new Uint8Array(16));
   const hash = await derive(secret, salt, iterations);
   return `pbkdf2$${iterations}$${toHex(salt)}$${hash}`;
