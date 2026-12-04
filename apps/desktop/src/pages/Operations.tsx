@@ -288,7 +288,7 @@ function StartModal({ station, onClose }: { station: any; onClose: () => void })
       <div className="search-box" style={{ maxWidth: "none", marginBottom: 10 }}><Search /><input className="input" placeholder="Find customer…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       <div style={{ maxHeight: 180, overflow: "auto" }}>
         {customers.data?.customers?.map((c) => <button key={c.id} className="btn ghost" style={{ width: "100%", justifyContent: "space-between" }} onClick={() => { setCustomerId(c.id); setName(c.name); }}>
-          <span>{c.name}</span><span className="dim small">{c.phone}</span></button>)}
+          <span>{c.name}</span></button>)}
       </div>
       {name && <div className="badge green" style={{ marginTop: 8 }}>{name} selected</div>}
       <button className="btn primary block" style={{ marginTop: 16 }} onClick={async () => {

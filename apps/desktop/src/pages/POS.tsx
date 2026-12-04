@@ -195,12 +195,12 @@ function CustomerPicker({ onPick, onClose }: { onPick: (c: any) => void; onClose
   return (
     <Modal title="Select customer" onClose={onClose}>
       <div className="row" style={{ marginBottom: 12 }}>
-        <div className="search-box"><Search /><input className="input" placeholder="Search name or phone…" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus /></div>
+        <div className="search-box"><Search /><input className="input" placeholder="Search customer name..." value={search} onChange={(e) => setSearch(e.target.value)} autoFocus /></div>
       </div>
       <div style={{ maxHeight: 240, overflow: "auto" }}>
         {!list.data?.customers?.length ? <Empty title="No matching customer" /> : list.data.customers.map((c) => (
           <button key={c.id} className="btn ghost" style={{ width: "100%", justifyContent: "space-between" }} onClick={() => onPick(c)}>
-            <span><strong>{c.name}</strong> <span className="dim small">{c.phone}</span></span>
+            <span><strong>{c.name}</strong></span>
             <span className="badge amber mono">{rupees(c.balance_paisa)} due</span>
           </button>
         ))}
