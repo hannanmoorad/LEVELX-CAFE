@@ -76,10 +76,9 @@ button { cursor: pointer; }
 }
 :root[data-theme="light"] .login-card { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(250,250,250,.98)); }
 .login-mark {
-  width: 54px; height: 54px; border-radius: 16px; background: rgba(0,0,0,.25); overflow: hidden;
-  display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 22px; margin-bottom: 18px;
+  display: flex; align-items: center; justify-content: flex-start; margin-bottom: 18px;
 }
-.login-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.login-mark img { height: 72px; width: auto; max-width: 100%; object-fit: contain; display: block; }
 .login-card h1 { font: 700 26px var(--display); margin: 0 0 6px; letter-spacing: -.5px; }
 .login-card p.sub { color: var(--text-2); margin: 0 0 26px; }
 .tabs { display: flex; gap: 6px; padding: 4px; background: var(--bg-card-2); border-radius: 10px; margin-bottom: 20px; }
@@ -97,10 +96,9 @@ button { cursor: pointer; }
 :root[data-theme="light"] .sidebar { background: #fff; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 4px 10px 22px; flex: none; }
 .brand-mark {
-  width: 36px; height: 36px; border-radius: 11px; background: rgba(0,0,0,.25); overflow: hidden; display: grid; place-items: center;
-  font: 700 16px var(--display); box-shadow: 0 6px 20px rgba(220, 38, 38, .28);
+  display: flex; align-items: center; overflow: hidden;
 }
-.brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.brand-mark img { height: 42px; width: auto; max-width: 180px; object-fit: contain; display: block; }
 .brand-name { font: 700 15px var(--display); letter-spacing: .5px; }
 .brand-sub { color: var(--text-3); font-size: 10px; letter-spacing: 1.4px; }
 /* Only the navigation list scrolls — the brand and profile stay pinned. */
