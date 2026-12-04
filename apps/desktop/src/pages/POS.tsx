@@ -256,6 +256,7 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("cash");
   const [reference, setReference] = useState("");
+  const [discount, setDiscount] = useState("");
   const [receipt, setReceipt] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
   const [printStatus, setPrintStatus] = useState<{ ok: boolean; message: string } | null>(null);
@@ -266,6 +267,20 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
   const config = useGet<{ settings: Record<string, any> }>(["public-settings"], "/api/settings/public");
   const send = useSend();
   const b = detail.data?.bill;
+  const balancePaisa = Number(detail.data?.balancePaisa ?? 0);
+  const enteredPaisa = Math.round((Number(String(amount).replace(/,/g, "").trim()) || 0) * 100);
+  const remainingAfterEntry = Math.max(0, balancePaisa - (enteredPaisa > 0 ? enteredPaisa : 0));
+
+  const applyDiscount = async () => {
+    const value = Number(String(discount || (remainingAfterEntry / 100)).replace(/,/g, "").trim());
+    if (!Number.isFinite(value) || value <= 0) { toast.push("Enter a valid discount amount", "err"); return; }
+    try {
+      const r = await send.mutateAsync({ path: `/api/bills/${billId}/settle-discount`, method: "POST", body: { amount: value } }) as any;
+      toast.push(`Discount applied. New balance ${formatMoney(Number(r.balancePaisa ?? 0))}`);
+      setDiscount("");
+      void detail.refetch();
+    } catch (e) { toast.push(errText(e), "err"); }
+  };
 
   const pay = async () => {
     const value = Number(String(amount).replace(/,/g, "").trim());
@@ -324,6 +339,24 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
           </select></div>
         </div>
         <div className="field" style={{ marginTop: 12 }}><label>Reference (optional)</label><input className="input" value={reference} onChange={(e) => setReference(e.target.value)} /></div>
+        {enteredPaisa > 0 && remainingAfterEntry > 0 && (
+          <div className="card" style={{ marginTop: 12, padding: 12, background: "var(--bg-card-2)" }}>
+            <div className="row small" style={{ marginBottom: 8 }}>
+              <span>Remaining after this payment</span>
+              <div className="spacer" />
+              <strong className="mono" style={{ color: "var(--amber)" }}>{formatMoney(remainingAfterEntry)}</strong>
+            </div>
+            <div className="field" style={{ marginBottom: 8 }}>
+              <label>Discount amount (Rs.)</label>
+              <input className="input mono" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder={String(paisaToRupees(remainingAfterEntry))} />
+            </div>
+            <div className="row">
+              <button className="btn" onClick={() => setDiscount(String(paisaToRupees(remainingAfterEntry)))}>Discount full remaining</button>
+              <div className="spacer" />
+              <button className="btn primary" onClick={applyDiscount} disabled={send.isPending}>Apply Discount</button>
+            </div>
+          </div>
+        )}
         <div className="row" style={{ marginTop: 16 }}>
           <button className="btn" onClick={() => setAmount(String(paisaToRupees(Number(detail.data?.balancePaisa ?? 0))))}>Full balance</button>
           <div className="spacer" />

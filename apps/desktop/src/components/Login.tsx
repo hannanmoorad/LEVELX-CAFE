@@ -34,7 +34,7 @@ export function Login() {
   return (
     <div className="login-screen">
       <form className="login-card" onSubmit={submit}>
-        <div className="login-mark">LX</div>
+        <div className="login-mark"><img src="/logo.png" alt="LEVELX" /></div>
         <h1>LEVELX CAFE</h1>
         <p className="sub">Premium Gaming Cafe · Point of Sale</p>
         <div className="tabs">
