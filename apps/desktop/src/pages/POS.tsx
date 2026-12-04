@@ -177,16 +177,15 @@ export function POS({ onNavigate }: { onNavigate: (p: string) => void }) {
 function CustomerPicker({ onPick, onClose }: { onPick: (c: any) => void; onClose: () => void }) {
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
   const toast = useToast();
   const cart = useCart();
   const list = useGet<{ customers: any[] }>(["customer-search", search], `/api/customers?search=${encodeURIComponent(search)}`);
   const send = useSend();
 
   const create = async () => {
-    if (!name || !phone) { toast.push("Name and phone are required", "err"); return; }
+    if (!name.trim()) { toast.push("Customer name is required", "err"); return; }
     try {
-      const r = await send.mutateAsync({ path: "/api/customers", method: "POST", body: { name, phone } }) as any;
+      const r = await send.mutateAsync({ path: "/api/customers", method: "POST", body: { name: name.trim() } }) as any;
       onPick(r.customer);
       toast.push(r.existing ? "Existing customer selected" : "Customer created");
     } catch (e) { toast.push(errText(e), "err"); }
@@ -206,23 +205,20 @@ function CustomerPicker({ onPick, onClose }: { onPick: (c: any) => void; onClose
         ))}
       </div>
       <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-      <div className="grid g2">
-        <div className="field"><label>New customer name</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="field"><label>Phone</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-      </div>
+      <div className="field"><label>New customer name</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
       <button className="btn primary block" style={{ marginTop: 12 }} onClick={create}>Create & select</button>
       <button className="btn block" style={{ marginTop: 8 }} onClick={async () => {
-        if (name && phone) {
+        if (name.trim()) {
           try {
-            const r = await send.mutateAsync({ path: "/api/customers", method: "POST", body: { name, phone } }) as any;
+            const r = await send.mutateAsync({ path: "/api/customers", method: "POST", body: { name: name.trim() } }) as any;
             onPick(r.customer);
             toast.push(r.existing ? "Existing customer selected" : "Customer saved");
           } catch (e) { toast.push(errText(e), "err"); }
         } else {
-          cart.setCustomer(null, name || "Walk-in", phone || "");
+          cart.setCustomer(null, "Walk-in", "");
           onClose();
         }
-      }}>Continue as guest (save if name+phone)</button>
+      }}>Continue as walk-in guest</button>
     </Modal>
   );
 }

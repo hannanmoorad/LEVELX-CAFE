@@ -6,7 +6,7 @@ type App = Hono<{ Bindings: Env; Variables: Variables }>;
 
 const customerSchema = z.object({
   name: z.string().min(1).max(120),
-  phone: z.string().min(3).max(30),
+  phone: z.string().max(30).optional().nullable(),
   email: z.string().max(120).nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
   isWalkin: z.boolean().optional(),
@@ -31,12 +31,15 @@ export function mountCustomers(app: App): void {
   app.post("/customers", async (c) => {
     const b = customerSchema.parse(await c.req.json());
     requirePermission(c, "customers.manage");
-    const existing = await c.env.DB.prepare("SELECT * FROM customers WHERE phone = ?").bind(b.phone).first<Record<string, unknown>>();
-    if (existing) {
-      return c.json({ customer: existing, existing: true, message: "Customer with this phone already exists" }, 200);
+    const phone = (b.phone ?? "").trim() || `NP-${id("p").slice(2, 10).toUpperCase()}`;
+    if (!phone.startsWith("NP-")) {
+      const existing = await c.env.DB.prepare("SELECT * FROM customers WHERE phone = ?").bind(phone).first<Record<string, unknown>>();
+      if (existing) {
+        return c.json({ customer: existing, existing: true, message: "Customer with this phone already exists" }, 200);
+      }
     }
     const row = {
-      id: id("cus"), name: b.name, phone: b.phone, email: b.email ?? null, notes: b.notes ?? null,
+      id: id("cus"), name: b.name, phone, email: b.email ?? null, notes: b.notes ?? null,
       is_walkin: b.isWalkin ? 1 : 0, created_at: now(), last_visit_at: null,
     };
     await c.env.DB.batch([
