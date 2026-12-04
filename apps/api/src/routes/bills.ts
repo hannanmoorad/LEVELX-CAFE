@@ -348,13 +348,13 @@ export function mountBills(app: App): void {
       customer: { name: bill.customer_name ?? bill.guest_name ?? "Guest", phone: bill.customer_phone ?? bill.guest_phone ?? "" },
       items: detail.items,
       amounts: {
-        subtotalPaisa: bill.subtotal_paisa, itemDiscountPaisa: bill.item_discount_paisa,
-        billDiscountPaisa: bill.bill_discount_paisa, taxPaisa: bill.tax_paisa,
-        totalPaisa: bill.total_paisa, paidPaisa: bill.paid_paisa, balancePaisa: detail.balancePaisa,
+        subtotal_paisa: bill.subtotal_paisa, item_discount_paisa: bill.item_discount_paisa,
+        bill_discount_paisa: bill.bill_discount_paisa, tax_paisa: bill.tax_paisa,
+        total_paisa: bill.total_paisa, paid_paisa: bill.paid_paisa, balance_paisa: detail.balancePaisa,
       },
       payments: active.map((p) => ({
-        amountPaisa: p.amount_paisa, method: p.method, reference: p.reference,
-        receivedAt: p.received_at, cashier: p.cashier_name, isCurrent: p.id === lastId,
+        amount_paisa: p.amount_paisa, method: p.method, reference: p.reference,
+        received_at: p.received_at, cashier: p.cashier_name, isCurrent: p.id === lastId,
       })),
       cashier: cashierName,
       createdAt: bill.created_at,

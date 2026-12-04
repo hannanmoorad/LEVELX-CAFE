@@ -16,8 +16,9 @@ export function paisaToRupees(paisa: Paisa): number {
 
 /** "Rs. 900" / "Rs. 1,250.50" */
 export function formatMoney(paisa: Paisa): string {
-  const negative = paisa < 0;
-  const abs = Math.abs(Math.trunc(paisa));
+  const safe = Number.isFinite(paisa) ? (paisa as number) : 0;
+  const negative = safe < 0;
+  const abs = Math.abs(Math.trunc(safe));
   const rupees = Math.floor(abs / 100);
   const rest = abs % 100;
   const body = `Rs. ${rupees.toLocaleString("en-US")}${rest ? `.${String(rest).padStart(2, "0")}` : ""}`;

@@ -109,7 +109,7 @@ export function ReceiptPaper({ data, preview = false }: { data: ReceiptData; pre
       <hr />
       {(data.payments ?? []).map((p: any, idx: number) => (
         <div key={p.id ?? idx}>
-          {line(`${shown(data, "method") ? String(p.method).toUpperCase() : "PAYMENT"} · ${new Date(p.received_at).toLocaleString()}`, formatMoney(p.amount_paisa))}
+          {line(`${shown(data, "method") ? String(p.method).toUpperCase() : "PAYMENT"} · ${new Date(Number(p.received_at ?? p.receivedAt ?? data.createdAt ?? Date.now())).toLocaleString()}`, formatMoney(p.amount_paisa ?? p.amountPaisa ?? 0))}
           <div className="small">By {p.cashier}{p.reference ? ` · ${p.reference}` : ""}{p.isCurrent ? " · current" : " · previous"}</div>
         </div>
       ))}
@@ -140,7 +140,7 @@ export function receiptHtml(data: ReceiptData): string {
     <div class="s">${show("qty") ? `${i.qty} ` : ""}${show("unitPrice") ? `x ${esc(formatMoney(i.unit_price_paisa))}` : ""}${show("discount") && Number(i.discount_paisa) > 0 ? ` (-${esc(formatMoney(i.discount_paisa))})` : ""}</div>
     ${row("", formatMoney(i.line_total_paisa))}
   </div>`).join("");
-  const pays = (data.payments ?? []).map((p: any) => row(`${show("method") ? String(p.method).toUpperCase() : "PAYMENT"} · ${new Date(p.received_at).toLocaleString()}`, formatMoney(p.amount_paisa)));
+  const pays = (data.payments ?? []).map((p: any) => row(`${show("method") ? String(p.method).toUpperCase() : "PAYMENT"} · ${new Date(Number(p.received_at ?? p.receivedAt ?? data.createdAt ?? Date.now())).toLocaleString()}`, formatMoney(p.amount_paisa ?? p.amountPaisa ?? 0)));
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     @page { size: ${width} auto; margin: ${Number(s.receipt_margins ?? 2)}mm; }
     body { font-family:'Courier New',monospace; font-size:${Number(s.receipt_font_size ?? 12)}px; width:${width}; margin:0 auto; color:#000; }
@@ -192,10 +192,29 @@ export function sampleReceiptData(settings: Record<string, any>): ReceiptData {
   };
 }
 
+function normalizeReceipt(raw: any): ReceiptData {
+  const a = raw?.amounts ?? {};
+  const amounts = {
+    subtotal_paisa: Number(a.subtotal_paisa ?? a.subtotalPaisa ?? 0),
+    item_discount_paisa: Number(a.item_discount_paisa ?? a.itemDiscountPaisa ?? 0),
+    bill_discount_paisa: Number(a.bill_discount_paisa ?? a.billDiscountPaisa ?? 0),
+    tax_paisa: Number(a.tax_paisa ?? a.taxPaisa ?? 0),
+    total_paisa: Number(a.total_paisa ?? a.totalPaisa ?? 0),
+    paid_paisa: Number(a.paid_paisa ?? a.paidPaisa ?? 0),
+    balance_paisa: Number(a.balance_paisa ?? a.balancePaisa ?? 0),
+  };
+  const payments = Array.isArray(raw?.payments) ? raw.payments.map((p: any) => ({
+    ...p,
+    amount_paisa: Number(p.amount_paisa ?? p.amountPaisa ?? 0),
+    received_at: Number(p.received_at ?? p.receivedAt ?? 0),
+  })) : [];
+  return { ...raw, amounts, payments, createdAt: Number(raw?.createdAt ?? raw?.created_at ?? Date.now()) } as ReceiptData;
+}
+
 export async function fetchReceipt(billId: string): Promise<ReceiptData | null> {
   const r = await request(`/api/bills/${billId}/receipt`);
   if (r.status !== 200) throw new Error(r.data?.error?.message ?? "Receipt unavailable");
-  return r.data as ReceiptData;
+  return normalizeReceipt(r.data);
 }
 
 export async function printReceipt(data: ReceiptData, opts: { savePdf?: boolean; silent?: boolean } = {}) {

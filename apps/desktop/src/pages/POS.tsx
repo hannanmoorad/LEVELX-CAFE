@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Plus, Minus, Trash2, UserRound, Sparkles, Percent, ReceiptText, Wallet, X, Check } from "lucide-react";
-import { formatMoney, rupeesToPaisa } from "@levelx/shared";
+import { formatMoney, paisaToRupees, rupeesToPaisa } from "@levelx/shared";
 import { api, ApiError, uid } from "../lib/api.js";
 import { cartTotals, rupees, useCart, type CartLine } from "../lib/store.js";
 import { useGet, useSend } from "../lib/hooks.js";
@@ -268,8 +268,8 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
   const b = detail.data?.bill;
 
   const pay = async () => {
-    const value = Number(amount);
-    if (!value || value <= 0) { toast.push("Enter a valid amount", "err"); return; }
+    const value = Number(String(amount).replace(/,/g, "").trim());
+    if (!Number.isFinite(value) || value <= 0) { toast.push("Enter a valid amount", "err"); return; }
     try {
       const r = await send.mutateAsync({
         path: "/api/payments", method: "POST",
@@ -318,14 +318,14 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
           <div className="row small" style={{ marginTop: 8 }}><span>{b?.customer_name || b?.guest_name || "Guest"}</span><div className="spacer" /><span className="dim">Total {formatMoney(Number(b?.total_paisa ?? 0))} · Paid {formatMoney(Number(b?.paid_paisa ?? 0))}</span></div>
         </div>
         <div className="grid g2">
-          <div className="field"><label>Amount (Rs.)</label><input className="input mono" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={rupees(Number(detail.data?.balancePaisa ?? 0))} /></div>
+          <div className="field"><label>Amount (Rs.)</label><input className="input mono" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={String(paisaToRupees(Number(detail.data?.balancePaisa ?? 0)))} /></div>
           <div className="field"><label>Payment method</label><select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
             {(methods.data?.methods ?? [{ key: "cash", name: "Cash" }, { key: "online", name: "Online / Bank Transfer" }]).map((m) => <option key={m.key} value={m.key}>{m.name}</option>)}
           </select></div>
         </div>
         <div className="field" style={{ marginTop: 12 }}><label>Reference (optional)</label><input className="input" value={reference} onChange={(e) => setReference(e.target.value)} /></div>
         <div className="row" style={{ marginTop: 16 }}>
-          <button className="btn" onClick={() => setAmount(rupees(Number(detail.data?.balancePaisa ?? 0)))}>Full balance</button>
+          <button className="btn" onClick={() => setAmount(String(paisaToRupees(Number(detail.data?.balancePaisa ?? 0))))}>Full balance</button>
           <div className="spacer" />
           <button className="btn primary" onClick={pay} disabled={send.isPending}><Wallet size={15} /> Receive Payment</button>
         </div>
