@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, MousePointer2, WalletCards, UsersRound, Package, Tags, Sparkles,
-  History, CreditCard, ChartNoAxesCombined, Boxes, Settings2, LogOut, WifiOff, Wifi, Gamepad2, UtensilsCrossed, CupSoda, Cookie,
+  History, CreditCard, ChartNoAxesCombined, Boxes, Settings2, LogOut, WifiOff, Wifi, Gamepad2, UtensilsCrossed, CupSoda, Cookie, ShieldCheck,
 } from "lucide-react";
 import { clearToken, getToken, api, health } from "./lib/api.js";
 import { useAuth } from "./lib/store.js";
@@ -11,7 +11,7 @@ import { Dashboard, SalesHistory, Payments, Stations } from "./pages/Operations.
 import { Receivables } from "./pages/Receivables.js";
 import { POS } from "./pages/POS.js";
 import { Categories, CustomItems, Inventory, Products } from "./pages/Catalog.js";
-import { Customers } from "./pages/People.js";
+import { Customers, Staff } from "./pages/People.js";
 import { Reports, SettingsPage } from "./pages/Insights.js";
 import { CategoryAnalytics } from "./pages/CategoryAnalytics.js";
 
@@ -35,6 +35,7 @@ const NAV: NavItem[] = [
   { id: "custom-analytics", label: "Custom Items Analytics", icon: <Sparkles size={17} />, group: "SALES ANALYTICS" },
   { id: "gaming-analytics", label: "Gaming Analytics", icon: <Gamepad2 size={17} />, group: "SALES ANALYTICS" },
   { id: "reports", label: "Reports & Exports", icon: <ChartNoAxesCombined size={17} />, group: "REPORTS" },
+  { id: "staff", label: "Staff & Permissions", icon: <ShieldCheck size={17} />, group: "ADMIN" },
   { id: "settings", label: "Settings", icon: <Settings2 size={17} />, group: "ADMIN" },
 ];
 
@@ -59,7 +60,7 @@ function Shell() {
     await clearToken(); logout();
   };
 
-  const nav = NAV.filter((n) => n.id !== "settings" || user?.role === "owner");
+  const nav = NAV.filter((n) => (n.id !== "settings" && n.id !== "staff") || user?.role === "owner");
   const groups = [...new Set(nav.map((n) => n.group))];
   const render = () => {
     switch (page) {
@@ -82,6 +83,7 @@ function Shell() {
       case "inventory": return <Inventory />;
       case "stations": return <Stations />;
       case "customers": return <Customers />;
+      case "staff": return user?.role === "owner" ? <Staff /> : <Dashboard go={setPage} />;
       case "settings": return user?.role === "owner" ? <SettingsPage /> : <Dashboard go={setPage} />;
       default: return <Dashboard go={setPage} />;
     }
@@ -112,7 +114,7 @@ function Shell() {
       </aside>
       <div className="main">
         <header className="topbar">
-          <div className="page-title">{TITLES[page === "settings" && user?.role !== "owner" ? "dashboard" : page]}</div>
+          <div className="page-title">{TITLES[((page === "settings" || page === "staff") && user?.role !== "owner") ? "dashboard" : page]}</div>
           <div className="page-desc">Premium Gaming Cafe Management</div>
           <div className="topbar-right">
             <span className={`conn ${online ? "" : "off"}`}>{online ? <Wifi size={13} /> : <WifiOff size={13} />}{online ? "Connected" : "Offline — writes blocked"}</span>
