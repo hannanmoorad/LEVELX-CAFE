@@ -92,7 +92,7 @@ function Shell() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand"><div className="brand-mark"><img src="/logo.png" alt="LEVELX" /></div><div><div className="brand-name">LEVELX CAFE</div><div className="brand-sub">GAMING CAFE POS</div></div></div>
+        <div className="brand"><div className="brand-mark"><img src="/logo.png" alt="LEVELX CAFE" /></div></div>
         <nav className="nav-scroll" aria-label="Main navigation" data-testid="nav-scroll">
           {groups.map((g) => <div className="nav-group" key={g}>
             <div className="nav-label">{g}</div>

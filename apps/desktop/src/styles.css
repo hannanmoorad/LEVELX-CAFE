@@ -96,9 +96,9 @@ button { cursor: pointer; }
 :root[data-theme="light"] .sidebar { background: #fff; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 4px 10px 22px; flex: none; }
 .brand-mark {
-  display: flex; align-items: center; overflow: hidden;
+  display: flex; align-items: center; overflow: hidden; width: 100%;
 }
-.brand-mark img { height: 42px; width: auto; max-width: 180px; object-fit: contain; display: block; }
+.brand-mark img { height: 48px; width: auto; max-width: 100%; object-fit: contain; display: block; }
 .brand-name { font: 700 15px var(--display); letter-spacing: .5px; }
 .brand-sub { color: var(--text-3); font-size: 10px; letter-spacing: 1.4px; }
 /* Only the navigation list scrolls — the brand and profile stay pinned. */
