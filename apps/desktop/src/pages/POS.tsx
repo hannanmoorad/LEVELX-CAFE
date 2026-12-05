@@ -257,6 +257,7 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
   const [method, setMethod] = useState("cash");
   const [reference, setReference] = useState("");
   const [discount, setDiscount] = useState("");
+  const [discountType, setDiscountType] = useState<"flat" | "percent">("flat");
   const [receipt, setReceipt] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
   const [printStatus, setPrintStatus] = useState<{ ok: boolean; message: string } | null>(null);
@@ -272,10 +273,10 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
   const remainingAfterEntry = Math.max(0, balancePaisa - (enteredPaisa > 0 ? enteredPaisa : 0));
 
   const applyDiscount = async () => {
-    const value = Number(String(discount || (remainingAfterEntry / 100)).replace(/,/g, "").trim());
-    if (!Number.isFinite(value) || value <= 0) { toast.push("Enter a valid discount amount", "err"); return; }
+    const raw = Number(String(discount).replace(/,/g, "").trim());
+    if (!Number.isFinite(raw) || raw <= 0) { toast.push("Enter a valid discount value", "err"); return; }
     try {
-      const r = await send.mutateAsync({ path: `/api/bills/${billId}/settle-discount`, method: "POST", body: { amount: value } }) as any;
+      const r = await send.mutateAsync({ path: `/api/bills/${billId}/settle-discount`, method: "POST", body: { value: raw, type: discountType } }) as any;
       toast.push(`Discount applied. New balance ${formatMoney(Number(r.balancePaisa ?? 0))}`);
       setDiscount("");
       void detail.refetch();
@@ -339,19 +340,35 @@ export function PaymentFlow({ billId, onClose }: { billId: string; onClose: () =
           </select></div>
         </div>
         <div className="field" style={{ marginTop: 12 }}><label>Reference (optional)</label><input className="input" value={reference} onChange={(e) => setReference(e.target.value)} /></div>
-        {enteredPaisa > 0 && remainingAfterEntry > 0 && (
+        {balancePaisa > 0 && (
           <div className="card" style={{ marginTop: 12, padding: 12, background: "var(--bg-card-2)" }}>
             <div className="row small" style={{ marginBottom: 8 }}>
-              <span>Remaining after this payment</span>
+              <span>Balance due</span>
               <div className="spacer" />
-              <strong className="mono" style={{ color: "var(--amber)" }}>{formatMoney(remainingAfterEntry)}</strong>
+              <strong className="mono" style={{ color: "var(--amber)" }}>{formatMoney(balancePaisa)}</strong>
             </div>
-            <div className="field" style={{ marginBottom: 8 }}>
-              <label>Discount amount (Rs.)</label>
-              <input className="input mono" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder={String(paisaToRupees(remainingAfterEntry))} />
+            {enteredPaisa > 0 && remainingAfterEntry > 0 && (
+              <div className="row small" style={{ marginBottom: 8 }}>
+                <span>Remaining after this payment</span>
+                <div className="spacer" />
+                <strong className="mono">{formatMoney(remainingAfterEntry)}</strong>
+              </div>
+            )}
+            <div className="grid g2">
+              <div className="field">
+                <label>Discount ({discountType === "percent" ? "%" : "Rs."})</label>
+                <input className="input mono" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder={discountType === "percent" ? "10" : String(paisaToRupees(remainingAfterEntry > 0 ? remainingAfterEntry : balancePaisa))} />
+              </div>
+              <div className="field">
+                <label>Discount type</label>
+                <select className="select" value={discountType} onChange={(e) => setDiscountType(e.target.value as "flat" | "percent")}>
+                  <option value="flat">Rs (flat)</option>
+                  <option value="percent">% percent</option>
+                </select>
+              </div>
             </div>
-            <div className="row">
-              <button className="btn" onClick={() => setDiscount(String(paisaToRupees(remainingAfterEntry)))}>Discount full remaining</button>
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn" onClick={() => { setDiscountType("flat"); setDiscount(String(paisaToRupees(remainingAfterEntry > 0 ? remainingAfterEntry : balancePaisa))); }}>Discount remaining</button>
               <div className="spacer" />
               <button className="btn primary" onClick={applyDiscount} disabled={send.isPending}>Apply Discount</button>
             </div>

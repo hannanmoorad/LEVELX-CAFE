@@ -322,13 +322,21 @@ export function mountBills(app: App): void {
 
   app.post("/bills/:id/settle-discount", async (c) => {
     requirePermission(c, "bills.discount.bill");
-    const body = z.object({ amount: z.number().positive() }).parse(await c.req.json());
+    const body = z.object({
+      amount: z.number().positive().optional(),
+      value: z.number().positive().optional(),
+      type: z.enum(["flat", "percent"]).default("flat"),
+    }).parse(await c.req.json());
     const detail = await billDetail(c, c.req.param("id"));
     if (!detail) fail(404, "NOT_FOUND", "Bill not found");
     const bill = detail.bill as Record<string, unknown>;
     if (bill.status === "void") fail(409, "VOID_BILL", "Cancelled bill cannot be discounted");
     const balance = Number(detail.balancePaisa ?? 0);
-    const discountPaisa = Math.round(body.amount * 100);
+    const raw = body.value ?? body.amount;
+    if (raw === undefined || raw <= 0) fail(400, "INVALID_DISCOUNT", "Discount value must be greater than zero");
+    const discountPaisa = body.type === "percent"
+      ? Math.min(balance, Math.round((balance * raw) / 100))
+      : Math.round(raw * 100);
     if (discountPaisa <= 0) fail(400, "INVALID_DISCOUNT", "Discount amount must be greater than zero");
     if (discountPaisa > balance) fail(409, "DISCOUNT_TOO_LARGE", "Discount cannot exceed remaining balance");
     const newBillDiscount = Number(bill.bill_discount_paisa ?? 0) + discountPaisa;
@@ -337,7 +345,7 @@ export function mountBills(app: App): void {
     const t = now();
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE bills SET bill_discount_paisa=?, total_paisa=?, updated_at=? WHERE id=?").bind(newBillDiscount, newTotal, t, bill.id),
-      await audit(c, "bill.discount.settle", "bills", String(bill.id), { bill_discount_paisa: bill.bill_discount_paisa, total_paisa: bill.total_paisa }, { bill_discount_paisa: newBillDiscount, total_paisa: newTotal, discount_paisa: discountPaisa }),
+      await audit(c, "bill.discount.settle", "bills", String(bill.id), { bill_discount_paisa: bill.bill_discount_paisa, total_paisa: bill.total_paisa }, { bill_discount_paisa: newBillDiscount, total_paisa: newTotal, discount_paisa: discountPaisa, type: body.type, value: raw }),
     ]);
     const updated = await billDetail(c, String(bill.id));
     return c.json({ ok: true, balancePaisa: updated?.balancePaisa ?? Math.max(0, newTotal - Number(bill.paid_paisa ?? 0)), totalPaisa: newTotal, discountPaisa });
