@@ -89,23 +89,43 @@ export function POS({ onNavigate }: { onNavigate: (p: string) => void }) {
             <button key={c.id} className={`cat-chip ${category === c.id ? "active" : ""}`} onClick={() => setCategory(c.id)}>{c.name}</button>
           ))}
         </div>
-        {products.isLoading ? <Loading /> : !products.data?.products?.length ? <Empty title="No products found" text="Try another search or category." /> : (
-          <div className="product-grid">
-            {products.data.products.map((p) => (
-              <button key={p.id} className="product-card" onClick={() => addProduct(p)}>
-                <div className="product-thumb">{String(p.name).slice(0, 2).toUpperCase()}</div>
-                <div className="product-name">{p.name}</div>
-                <div className="row small">
-                  <span className={Number(p.stock_qty) <= Number(p.low_stock_at) ? "badge amber" : "badge green"}>
-                    {Number(p.stock_qty) <= Number(p.low_stock_at) ? "Low" : "In stock"}
-                  </span>
-                  <span className="dim">{p.stock_qty} {p.unit}</span>
+        {products.isLoading ? <Loading /> : !products.data?.products?.length ? <Empty title="No products found" text="Try another search or category." /> : (() => {
+          const list = products.data.products as any[];
+          const groups = category
+            ? [[list[0]?.category_name || "Products", list] as const]
+            : Array.from(list.reduce((m: Map<string, any[]>, p: any) => {
+                const k = p.category_name || "Other";
+                if (!m.has(k)) m.set(k, []);
+                m.get(k)!.push(p);
+                return m;
+              }, new Map<string, any[]>()).entries());
+          return <div style={{ display: "grid", gap: 18 }}>
+            {groups.map(([name, items]) => (
+              <section key={String(name)}>
+                <div className="row" style={{ marginBottom: 10 }}>
+                  <div style={{ fontWeight: 800, fontSize: 13, letterSpacing: ".02em" }}>{name}</div>
+                  <div className="spacer" />
+                  <span className="badge violet">{items.length}</span>
                 </div>
-                <div className="product-meta"><span className="product-price mono">{formatMoney(Number(p.selling_price_paisa))}</span><Plus size={16} /></div>
-              </button>
+                <div className="product-grid">
+                  {items.map((p: any) => (
+                    <button key={p.id} className="product-card" onClick={() => addProduct(p)}>
+                      <div className="product-thumb">{String(p.name).slice(0, 2).toUpperCase()}</div>
+                      <div className="product-name">{p.name}</div>
+                      <div className="row small">
+                        <span className={Number(p.stock_qty) <= Number(p.low_stock_at) ? "badge amber" : "badge green"}>
+                          {Number(p.stock_qty) <= Number(p.low_stock_at) ? "Low" : "In stock"}
+                        </span>
+                        <span className="dim">{p.stock_qty} {p.unit}</span>
+                      </div>
+                      <div className="product-meta"><span className="product-price mono">{formatMoney(Number(p.selling_price_paisa))}</span><Plus size={16} /></div>
+                    </button>
+                  ))}
+                </div>
+              </section>
             ))}
-          </div>
-        )}
+          </div>;
+        })()}
       </div>
 
       <aside className="pos-right">
