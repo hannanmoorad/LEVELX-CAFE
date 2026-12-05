@@ -99,7 +99,7 @@ export function POS({ onNavigate }: { onNavigate: (p: string) => void }) {
                 m.get(k)!.push(p);
                 return m;
               }, new Map<string, any[]>()).entries());
-          return <div style={{ display: "grid", gap: 18 }}>
+          return <div className="product-scroll">
             {groups.map(([name, items]) => (
               <section key={String(name)}>
                 <div className="row" style={{ marginBottom: 10 }}>
